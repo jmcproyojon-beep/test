@@ -15,8 +15,6 @@
   <a href="https://openmontage.video"><img src="https://img.shields.io/badge/Website-openmontage.video-d14a28?style=for-the-badge" alt="openmontage.video"></a>
 </p>
 
-<p align="center"><sub>This fork and its Bangla music videos are maintained by <a href="https://rubelpublic.github.io/">Rapar Rubel, AI workflow builder in Bangladesh</a>.</sub></p>
-
 <p align="center">
   <a href="#start-from-a-video-you-already-love">Paste A Video</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
