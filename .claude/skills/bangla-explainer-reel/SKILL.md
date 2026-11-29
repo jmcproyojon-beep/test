@@ -80,3 +80,24 @@ Project skills `gemini-api-dev`, `gemini-api-cli`, `gemini-live-api-dev` and `ge
 - **Transcription:** `gemini-3.5-transcribe` can replace local Whisper for line mapping.
 - Never use `gemini-2.5-*`/`2.0`/`1.5` (deprecated). Fetch the matching aistudio.google.com/docs page before writing new API code.
 - **Auth:** the key must be sent as `x-goog-api-key` (or `GEMINI_API_KEY` env). A Bearer `Authorization` secret returns 401.
+
+## OpenMotion (installed Nov 2026 from nexu-io/openmotion, Apache-2.0)
+OpenMotion's native engine is **HyperFrames**, the same as ours, so its guidance applies directly to `reel.py`.
+- **Core skills** live in `.claude/skills/openmotion*`:
+  - `openmotion-director`: action script and motion craft.
+  - `openmotion-production`: native HyperFrames authoring, typography, sound, review and verification references.
+  - `openmotion-recreate`: rebuild a reference video shot by shot. Its `scripts/` hold frame and motion measuring tools.
+  - Also `openmotion-media`, `openmotion-template-to-video`, `openmotion-video-to-template`, `openmotion-design` and `openmotion-game`.
+  - Their production steps call the `openmotion_*` cloud MCP tools. Locally, take the **craft rules** and apply them in our pipeline.
+- **Style recipes:** 104 of them are in `openmotion-styles/` (see `openmotion-styles/INDEX.md`). Each gives look, motion timings, avoid and review lists. When the user asks for a new theme or concept, pick one or blend two and implement it in `reel.py`. Good fits for Bangla news and explainer reels:
+  - `editorial-explainer`, `paper-collage-explainer`, `hand-drawn-explainer`, `whiteboard-doodle`, `clay-explainer`
+  - `pixel-art-explainer`, `chalk-blueprint`, `highlighter-notes`, `velocity-lines`, `electric-impact-type`
+  - `giant-flip-type`, `push-in-type`, `mystery-box-reveal`, `ai-assistant-tour`, `step-by-step-tutorial`
+  - `shortlist-shorts`, `bilingual-captions`, `caption-styling`, `smooth-wipes`, `shutter-bands`, `quantum-particles`, `design-styles` (21 named styles)
+- **Director rules worth keeping:**
+  - Write one line on "what the viewer experiences changing" before planning shots.
+  - Every key beat states its change and what the viewer gains from it.
+  - Hold finished charts for at least 1.5 s.
+  - Never invent figures.
+  - Review the real render at timestamps, and fix structure before easing.
+- **Cloud Studio (optional, needs the user's OpenDesign account):** the MCP server is at `https://app.open-design.ai/mcp`. It uses Streamable HTTP and OAuth 2.1, which needs a browser login on the user's machine. Headless fallback: a Personal Access Token `om_pat_*`, saved as a network secret for `app.open-design.ai` (Authorization: Bearer). Never paste it in chat. Studio can import a HyperFrames project ZIP, so our `projects/<slug>/hyperframes` folder can be zipped and edited there on a timeline.
