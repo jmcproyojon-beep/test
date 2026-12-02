@@ -101,3 +101,13 @@ OpenMotion's native engine is **HyperFrames**, the same as ours, so its guidance
   - Never invent figures.
   - Review the real render at timestamps, and fix structure before easing.
 - **Cloud Studio (optional, needs the user's OpenDesign account):** the MCP server is at `https://app.open-design.ai/mcp`. It uses Streamable HTTP and OAuth 2.1, which needs a browser login on the user's machine. Headless fallback: a Personal Access Token `om_pat_*`, saved as a network secret for `app.open-design.ai` (Authorization: Bearer). Never paste it in chat. Studio can import a HyperFrames project ZIP, so our `projects/<slug>/hyperframes` folder can be zipped and edited there on a timeline.
+
+## earshot (installed Dec 2026 from Leonxlnx/earshot, MIT)
+Real-sounding SFX without any key. Use it instead of numpy synthesis for foley.
+- **Install:** `pip install` from the repo clone; the CLI is `earshot`. Project skills `earshot` and `real-sound` are in `.claude/skills/`.
+- **Make one sound:** `earshot make "WORDS" -o file.wav`, or pin a design with `--sound ID`. Find IDs with `earshot sounds --search WORDS`.
+- **Used in the ACI reel:**
+  - `bottle/open` (cap hiss), `water/pour` (drinking liquid)
+  - `whoosh/sweep`, `slam/title` (hits), `sparkle/burst`, `pop/soft` (chip pops)
+- **Gaps:** there is no gulp or clock-dong design, so keep the synthesized bell for "dong".
+- **Listening extras** (`earshot[listen]`) download models from huggingface, which is blocked here, so skip them.
