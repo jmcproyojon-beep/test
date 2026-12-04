@@ -1,0 +1,21 @@
+earshot skills (MIT, Leon Lin): https://github.com/Leonxlnx/earshot @ 7a7f7c5 (2026-11-20)
+Installed as project skills (so every session of this repo has them):
+  .claude/skills/earshot/       skills/earshot of the repo, plus the repo's docs/*.md in docs/ (the skill's docs/BUILD.md, MAKE.md ... links)
+  .claude/skills/real-sound/    skills/real-sound (its "earshot repo's docs/launch-video-sound.md" is .claude/skills/earshot/docs/launch-video-sound.md)
+  .claude/commands/earshot/     the plugin's commands: /earshot:make, /earshot:make-set
+The skills are the instructions; the tool is the earshot Python package, which lives in the container, not in git.
+
+Cloud container setup (once per new container; ~5 min, ~1.1 GB of listening models):
+  python3.13 -m venv /root/.earshot-venv
+  /root/.earshot-venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+  /root/.earshot-venv/bin/pip install "earshot[listen,measure,images,mcp] @ git+https://github.com/Leonxlnx/earshot@7a7f7c5"
+  ln -sf /root/.earshot-venv/bin/earshot /usr/local/bin/earshot
+  earshot doctor --fetch          # downloads the pinned CLAP + AST safetensors into /root/.cache/earshot
+real-sound's {{PY}} is /root/.earshot-venv/bin/python (run its scripts with -I).
+No MCP server is registered: the commands and skills fall back to the `earshot` CLI. GEMINI_API_KEY is not set,
+so the optional `earshot llm` critique is off (it uploads audio to Google; only with the user's consent).
+
+Verified here: doctor healthy (252 bank sounds, 99 recipes, both models cached); make ("a soft success sound" ->
+success/shutter, "a wooden drawer closing" -> drawer/wood, "footsteps on gravel, 3 seconds" -> step/pebbles, all clean,
+~5 s each); make --set film (17 sounds, 6 s); describe drawer.wav -> "a drawer closing" z +4.1 (~27 s with model load);
+realness steps.wav -> real or pro-produced, p_real 0.88; real-sound scripts analyze/mix/qa/master/arrange/audit/credits/variant --help OK.
