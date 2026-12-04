@@ -51,6 +51,10 @@ for i, c in enumerate(cues):
     s = start if i == 0 else starts[path[i - 1] + 1]
     e = ends[path[i]]
     out.append({"n": c["n"], "s": round(s, 2), "e": round(e, 2), "lines": c["lines"]})
+# hand fixes where the length heuristic picked the wrong pause (cue n: (start, end), both on pauses of this take)
+FIX = {18: (59.32, 63.38), 19: (63.86, 67.10), 20: (67.46, 72.48)}
+for c in out:
+    if c["n"] in FIX: c["s"], c["e"] = FIX[c["n"]]
 data = {"dur": round(DUR, 3), "cues": out}
 (HERE / "cues.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
 dst = HERE.parents[1] / "remotion-composer/src/parcel"; dst.mkdir(parents=True, exist_ok=True)

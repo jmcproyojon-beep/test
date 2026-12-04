@@ -1,0 +1,94 @@
+{
+ "sounds": [
+  {
+   "name": "box_drop",
+   "sound": "hit/drop"
+  },
+  {
+   "name": "boom",
+   "sound": "cut_hit/air"
+  },
+  {
+   "name": "lock",
+   "sound": "lock/latch"
+  },
+  {
+   "name": "unlock",
+   "sound": "lock/key"
+  },
+  {
+   "name": "riser",
+   "want": "a soft riser, 2 seconds"
+  },
+  {
+   "name": "birds",
+   "want": "birds chirping in the countryside, 8 seconds"
+  },
+  {
+   "name": "chop",
+   "want": "a knife chopping on a wooden board, 2 seconds"
+  },
+  {
+   "name": "whoosh",
+   "want": "a fast whoosh"
+  },
+  {
+   "name": "boing",
+   "want": "a cartoon boing"
+  },
+  {
+   "name": "ping",
+   "want": "a soft notification ping"
+  },
+  {
+   "name": "fireworks",
+   "want": "small fireworks",
+   "events": 4,
+   "dur": 1.8
+  },
+  {
+   "name": "vibrate",
+   "want": "a phone vibrating on a wooden table, 4 seconds"
+  },
+  {
+   "name": "heart",
+   "want": "a heartbeat, 4 seconds"
+  },
+  {
+   "name": "pop",
+   "want": "a bubble pop"
+  },
+  {
+   "name": "calc",
+   "sound": "countdown/beep"
+  },
+  {
+   "name": "stamp",
+   "want": "a rubber stamp hitting paper"
+  },
+  {
+   "name": "tick",
+   "want": "a clock ticking, 4 seconds"
+  },
+  {
+   "name": "crowd",
+   "want": "a restaurant crowd murmur, 6 seconds"
+  },
+  {
+   "name": "chime",
+   "sound": "sting/soft"
+  },
+  {
+   "name": "van",
+   "sound": "pass/car"
+  },
+  {
+   "name": "soft_pop",
+   "want": "a soft rounded pop"
+  },
+  {
+   "name": "end_hit",
+   "want": "a soft deep logo hit"
+  }
+ ]
+}
