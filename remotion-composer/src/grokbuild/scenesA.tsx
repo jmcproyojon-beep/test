@@ -107,15 +107,15 @@ export const Users: React.FC<S> = ({ t }) => {
   const tiltIn = easeOut(on(t, a, 0.9));
   return (
     <AbsoluteFill>
-      <Head t={t} a={Ls(3)} b={Le(3)} small="কোড লেখার জনপ্রিয় AI টুল" big={[{ s: "Cursor", c: "sel" }]} dark size={120} />
-      <Head t={t} a={hang} b={b} small="এখন ঠিক" big={[{ s: "সেটাই", c: "white" }, { s: "হলো", c: "blue" }]} dark size={112} />
       {/* raining code files */}
       {Array.from({ length: 14 }).map((_, i) => {
         const [ext, c] = EXT[i % EXT.length];
         const k = t - a;
         const x = (i * 263) % 980 - 20, y = ((k * (230 + (i % 4) * 50) + i * 317) % 2300) - 260;
-        return <FileTile key={i} x={x} y={y} ext={ext} color={c} s={0.7 + (i % 3) * 0.15} rot={Math.sin(t + i) * 14} o={0.8 * on(t, a, 0.6)} />;
+        return <FileTile key={i} x={x} y={y} ext={ext} color={c} s={0.7 + (i % 3) * 0.15} rot={Math.sin(t + i) * 14} o={0.8 * on(t, a, 0.6) * clamp((y - 520) / 260)} />;
       })}
+      <Head t={t} a={Ls(3)} b={Le(3)} small="কোড লেখার জনপ্রিয় AI টুল" big={[{ s: "Cursor", c: "sel" }]} dark size={120} />
+      <Head t={t} a={hang} b={b} small="এখন ঠিক" big={[{ s: "সেটাই", c: "white" }, { s: "হলো", c: "blue" }]} dark size={112} />
       {/* the editor, tilted in 3D */}
       <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, perspective: 1800 }}>
         <div style={{ position: "absolute", left: 90, top: 720, width: 900, transform: `rotateX(${lerp(28, 12, tiltIn)}deg) rotateY(${lerp(-22, -8, tiltIn) + Math.sin(t * 0.6) * 2}deg) translateY(${(1 - tiltIn) * 200}px)`, opacity: tiltIn }}>
