@@ -1,0 +1,14 @@
+motion skill: written for this repo from Motion's source, https://github.com/motiondivision/motion @ 00dc9a0
+(2026-12-04, motion 15.0.1, MIT, Matt Perry). The repo itself ships no skill for using Motion: its
+.agents/skills/fix and improve are for maintaining the Motion repo (driving its issues to PRs, shadcn's audit
+planner), so they were not installed here.
+
+Library: remotion-composer/package.json has motion@15.0.1 (npm install motion). The UMD build for plain HTML is
+remotion-composer/node_modules/motion/dist/motion.js (global window.Motion).
+
+Verified here (2026-12-04):
+- every export the skill names exists in motion and motion/react v15.0.1;
+- pure functions in node: spring / cubicBezier / mix / interpolate / stagger / transform / steps (numbers in SKILL.md);
+- Remotion: remotion-composer/src/motiondemo (spring + centre stagger + interpolate + colour mix) rendered to stills;
+- Chromium: a paused animate() sequence seeked with tl.time forward and backward gives exact transforms.
+Update: read CHANGELOG.md of a newer release and adjust the version notes in SKILL.md.
