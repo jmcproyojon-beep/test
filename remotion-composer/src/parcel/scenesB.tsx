@@ -94,11 +94,11 @@ export const Team: React.FC<P> = ({ t }) => {
     <AbsoluteFill>
       <AbsoluteFill style={{ background: "#1B2440", opacity: night * 0.7 }} />
       <Head t={t} a={S(18)} b={E(18) + 0.1} small="সবাই মিলে" parts={[{ s: "মা, খালা,", c: "ink" }, { s: "পাশের বাড়ির পাঁচজন", c: "green" }]} size={88} y={300} />
-      <Head t={t} a={run} b={B(20)} small="তিন সপ্তাহ দিনরাত" parts={[{ s: bn(count), c: "num" }, { s: "বয়াম", c: count === 500 ? "green" : "ink" }, ...(count === 500 ? [{ s: "রেডি ✓", c: "green" as const }] : [])]} size={104} y={300} />
+      <Head t={t} a={run} b={B(20)} small="তিন সপ্তাহ দিনরাত" dark={night > 0.35} parts={[{ s: `${bn(count)} বয়াম${count === 500 ? " রেডি ✓" : ""}`, c: "box" }]} size={100} y={300} />
       {/* sun and moon on an arc */}
       {t > run && [0, 1].map((m) => { const ang = days * Math.PI * 2 + m * Math.PI; const x = 540 + Math.cos(ang) * 420, y = 760 - Math.sin(ang) * 160; return y < 780 ? <div key={m} style={{ position: "absolute", left: x - 50, top: y - 50, width: 100, height: 100, borderRadius: 50, background: m ? "#E8ECF5" : C.yellow, boxShadow: m ? "inset -22px -6px 0 #B9C2D6" : `0 0 40px ${C.yellow}` }} /> : null; })}
       {/* the team */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 820, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 14, padding: "0 80px" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 760, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 14, padding: "0 80px" }}>
         {TEAM.map((m, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", transform: `translateY(${t > run ? Math.sin(t * 8 + i) * 6 : 0}px)`, ...pop(t, S(18) + 0.2 + i * 0.25) }}>
             <Avatar s={i < 2 ? 1.25 : 1.05} cloth={m.cloth} scarf={m.scarf} skin={m.skin} />
@@ -107,8 +107,8 @@ export const Team: React.FC<P> = ({ t }) => {
         ))}
       </div>
       {/* jars filling: 50 icons, each = 10 jars */}
-      <div style={{ position: "absolute", left: 140, top: 1150, width: 800, display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", opacity: on(t, run - 0.2, 0.3) }}>
-        {Array.from({ length: 50 }).map((_, i) => <JarIcon key={i} s={1.25} full={i < Math.round(p * 50)} />)}
+      <div style={{ position: "absolute", left: 120, top: 1235, width: 840, display: "flex", flexWrap: "wrap", gap: 5, justifyContent: "center", opacity: on(t, run - 0.2, 0.3) }}>
+        {Array.from({ length: 50 }).map((_, i) => <JarIcon key={i} s={1.05} full={i < Math.round(p * 50)} />)}
       </div>
     </AbsoluteFill>
   );
