@@ -19,6 +19,14 @@ node <skill>/scripts/transcribe.mjs talk.mp4            # → transcript.json, a
 
 It prints the video's size, frame rate and length (they go into the page) and the transcript split at sentence ends, with every word timed in `transcript.json`. Read the whole transcript before deciding anything. It uses local whisper.cpp when installed, otherwise `ELEVENLABS_API_KEY`; with neither, it prints how to set one up. Pauses come from the audio itself, so the gaps between sentences are where the speaker actually stops; times inside a sentence are within a few tenths of a second. A transcript can mishear a figure: if one doesn't add up with the rest of what is said, keep it off screen and say so when you deliver.
 
+**In OpenMontage (no whisper.cpp, no key):** use the local faster-whisper stand-in, which writes the same `transcript.json`:
+
+```bash
+python3 <skill>/scripts/transcribe-fw.py talk.mp4 [transcript.json] --language en   # --model small (default) | medium | large-v3
+```
+
+`small` is fast on CPU (about 20 s for a 40 s English clip). For Bangla use `--language bn --model large-v3` (slow, roughly 15× the clip length) and check the words against the script. Playwright resolves from `/opt/node-tools`, and `render.mjs` falls back to the preinstalled Chromium. Name sheet outputs with an extension (`sheet.jpg`).
+
 ## 2. Plan: three treatments
 
 **A. Speaker.** The video alone, nothing over it. Use where the person is the point: the opening line, a personal opinion or story, an emotional beat, the call to action, the closing line.

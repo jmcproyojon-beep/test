@@ -9,7 +9,7 @@ Only `skills/<name>/` folders were copied; showcase GIFs/HTML, examples and plug
 | Pack | Commit | Skills installed |
 |---|---|---|
 | [ad-video-skills](https://github.com/iart-ai/ad-video-skills) | `0de0f2a` | `ad-creative-video`, `launch-video`, `testimonial-video` |
-| [b-roll-skills](https://github.com/iart-ai/b-roll-skills) | `a51e34b` | `talking-head-b-roll` |
+| [b-roll-skills](https://github.com/iart-ai/b-roll-skills) | `a51e34b` (re-checked against `bcd5674` on 2026-12-07: skill files identical) | `talking-head-b-roll` (+ local `scripts/transcribe-fw.py`) |
 | [data-animation-skills](https://github.com/iart-ai/data-animation-skills) | `8ce2709` | `animated-infographic`, `chart-animation`, `presentation-video` |
 | [ecommerce-video-skills](https://github.com/iart-ai/ecommerce-video-skills) | `2bd0dd1` | `photo-slideshow`, `product-demo-video`, `promo-video` |
 | [explainer-video-skills](https://github.com/iart-ai/explainer-video-skills) | `3e2d411` | `diagram-animation`, `explainer-video`, `isometric-animation`, `whiteboard-animation`, `wrapped-video` |
