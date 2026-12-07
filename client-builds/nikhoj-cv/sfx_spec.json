@@ -1,0 +1,52 @@
+{
+ "sounds": [
+  {
+   "name": "typewriter",
+   "want": "typewriter typing, 2 seconds"
+  },
+  {
+   "name": "drip",
+   "want": "a single water drip"
+  },
+  {
+   "name": "tick",
+   "want": "a clock ticking"
+  },
+  {
+   "name": "buzzer",
+   "want": "a game show wrong answer buzzer"
+  },
+  {
+   "name": "ding",
+   "sound": "bell/desk"
+  },
+  {
+   "name": "stamp",
+   "sound": "stamp/press"
+  },
+  {
+   "name": "riser",
+   "want": "a soft riser, 2 seconds"
+  },
+  {
+   "name": "crowd",
+   "want": "a crowd murmur, 4 seconds"
+  },
+  {
+   "name": "mic",
+   "sound": "blip/soft"
+  },
+  {
+   "name": "pop",
+   "want": "a soft rounded pop"
+  },
+  {
+   "name": "whoosh",
+   "want": "a fast whoosh"
+  },
+  {
+   "name": "thud",
+   "sound": "hit/drop"
+  }
+ ]
+}
