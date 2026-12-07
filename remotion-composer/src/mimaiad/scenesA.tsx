@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { B, E, S } from "./data";
+import { B, E, EV, S } from "./data";
 import { CVChar, NameTag, Person } from "./chars";
 import { BN, C, Chip, Comic, Head, OLD, SLIDE, Static, Stamp, TVSlide, TYPE, bn, clamp, ease, easeIn, easeOut, lerp, on, pop, rnd, spr } from "./kit";
 
@@ -60,8 +60,8 @@ export const Profile: React.FC<P> = ({ t }) => {
         </div>
         <div style={{ position: "absolute", left: 440, top: 170, display: "flex", flexDirection: "column", gap: 40 }}>
           <div><Typed t={t} a={S(3)} text="নাম: সিভি" size={70} /></div>
-          <div><Typed t={t} a={S(3) + 0.6} text="বয়স: ২ বছর" size={70} /></div>
-          <div><Typed t={t} a={S(4) + 0.2} text="গায়ের রং: PDF-সাদা" size={58} /></div>
+          <div><Typed t={t} a={EV.age} text="বয়স: ২ বছর" size={70} /></div>
+          <div><Typed t={t} a={EV.colour} text="গায়ের রং: PDF-সাদা" size={58} /></div>
         </div>
       </TVSlide>
       <Static t={t} o={1 - on(t, a, 0.12)} />
@@ -71,8 +71,8 @@ export const Profile: React.FC<P> = ({ t }) => {
 
 // ================================================================ 4. the name it wore: a tag longer than the screen (cue 5)
 export const Tag: React.FC<P> = ({ t }) => {
-  const a = B(5), unroll = on(t, S(5) + 0.9, 2.6);
-  const pan = lerp(0, -560, ease(on(t, S(5) + 1.4, 2.4)));
+  const a = B(5), unroll = on(t, S(5) + 0.5, 3.2);
+  const pan = lerp(0, -560, ease(on(t, S(5) + 1.2, 3.0)));
   return (
     <AbsoluteFill>
       <TVSlide t={t}>
@@ -82,7 +82,7 @@ export const Tag: React.FC<P> = ({ t }) => {
           <div style={{ position: "absolute", left: 330, top: 400 }}><NameTag text="CV_final_final_NEW_v3.pdf" shown={unroll} s={1.05} /></div>
         </div>
         {/* a comic drip off the end of the name */}
-        {t > S(5) + 3.4 && <div style={{ position: "absolute", left: 880, top: lerp(500, 760, easeIn(on(t, S(5) + 3.4, 0.5))), width: 22, height: 30, borderRadius: "50% 50% 50% 50% / 60% 60% 40% 40%", background: C.bw1, opacity: 1 - on(t, S(5) + 3.85, 0.1) }} />}
+        {t > E(5) - 0.3 && <div style={{ position: "absolute", left: 880, top: lerp(500, 760, easeIn(on(t, E(5) - 0.3, 0.5))), width: 22, height: 30, borderRadius: "50% 50% 50% 50% / 60% 60% 40% 40%", background: C.bw1, opacity: 1 - on(t, E(5) + 0.15, 0.1) }} />}
       </TVSlide>
       <Static t={t} o={1 - on(t, a, 0.12)} />
     </AbsoluteFill>
@@ -151,8 +151,8 @@ export const Clock: React.FC<P> = ({ t }) => {
 
 // ================================================================ 7. the search: everywhere, nothing (cues 10-11)
 const PLACES = [
-  { k: "chat", label: "হোয়াটসঅ্যাপ", at: () => S(10) + 0.1 }, { k: "mail", label: "ইমেইল", at: () => S(10) + 1.5 },
-  { k: "laptop", label: "পুরোনো ল্যাপটপ", at: () => S(10) + 2.9 }, { k: "usb", label: "মামার পেনড্রাইভ", at: () => S(11) + 0.6 },
+  { k: "chat", label: "হোয়াটসঅ্যাপ", at: () => EV.whatsapp }, { k: "mail", label: "ইমেইল", at: () => EV.email },
+  { k: "laptop", label: "পুরোনো ল্যাপটপ", at: () => EV.laptop }, { k: "usb", label: "মামার পেনড্রাইভ", at: () => EV.pendrive },
 ];
 const PlaceIcon: React.FC<{ k: string }> = ({ k }) => (
   <svg width={300} height={300} viewBox="0 0 100 100">
@@ -163,7 +163,7 @@ const PlaceIcon: React.FC<{ k: string }> = ({ k }) => (
   </svg>
 );
 export const Search: React.FC<P> = ({ t }) => {
-  const a = B(10), none = S(11) + 2.1;
+  const a = B(10), none = EV.nowhere;
   const cur = PLACES.reduce((acc, p, i) => (t >= p.at() ? i : acc), 0);
   return (
     <AbsoluteFill>
@@ -172,7 +172,7 @@ export const Search: React.FC<P> = ({ t }) => {
         const p = PLACES[cur], at = p.at();
         return (
           <div key={cur} style={{ position: "absolute", left: 0, right: 0, top: 520, display: "flex", flexDirection: "column", alignItems: "center", ...pop(t, at) }}>
-            <div style={{ position: "relative" }}><PlaceIcon k={p.k} /><Stamp t={t} a={at + 0.55} text="✕" color={C.red} x={150} y={150} size={200} rot={-6} /></div>
+            <div style={{ position: "relative" }}><PlaceIcon k={p.k} /><Stamp t={t} a={at + 0.4} text="✕" color={C.red} x={150} y={150} size={200} rot={-6} /></div>
             <Chip style={{ fontSize: 50, marginTop: 10 }}>{p.label}</Chip>
           </div>
         );

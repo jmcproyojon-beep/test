@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { B, E, S, TOTAL } from "./data";
+import { B, E, EV, S, TOTAL } from "./data";
 import { CVChar, Person } from "./chars";
 import { BN, Burst, C, Chip, Comic, Head, MIM, OLD, SLIDE, Static, Stamp, TVSlide, TYPE, clamp, ease, easeIn, easeOut, lerp, on, pop, rnd, spr } from "./kit";
 
@@ -8,7 +8,7 @@ type P = { t: number };
 const blinkAt = (t: number, seed = 0) => ((t + seed) % 3.1) < 0.12;
 const SW = SLIDE.w;
 /** "আর তারপর…" ends here; the doc's half second of silence, then the reunion */
-export const PAUSE_A = () => S(15) + 0.52, PAUSE_B = () => S(15) + 0.96;
+export const PAUSE_A = () => EV.pause_a, PAUSE_B = () => EV.pause_b;
 
 // ================================================================ 8. Ma: the melodrama (cue 12)
 export const Ma: React.FC<P> = ({ t }) => {
@@ -32,7 +32,7 @@ export const Ma: React.FC<P> = ({ t }) => {
 // ================================================================ 9. Tuli: the idea (cue 13)
 export const Tuli: React.FC<P> = ({ t }) => {
   const a = B(13), jump = spr(t, a + 0.15);
-  const bulb = S(13) + 0.6;
+  const bulb = EV.mimaike;
   const hop = Math.abs(Math.sin((t - a) * 6)) * 30 * Math.exp(-(t - a) * 1.5);
   return (
     <AbsoluteFill>
@@ -60,7 +60,7 @@ const Bubble: React.FC<{ out?: boolean; children: React.ReactNode; time: string;
   </div>
 );
 export const App: React.FC<P> = ({ t }) => {
-  const a = B(14), said = S(14) + 0.7, reply = S(14) + 1.15;
+  const a = B(14), said = S(14) + 0.3, reply = S(14) + 0.85;
   const rec = t > S(14) - 0.2 && t < E(14);
   return (
     <AbsoluteFill>
@@ -97,8 +97,8 @@ export const App: React.FC<P> = ({ t }) => {
       <Head t={t} a={S(14)} b={PAUSE_A()} parts={[{ s: "\"amar cv ta dao\"", c: "teal" }]} size={84} y={290} mim />
       <Person who="sabbir" x={180} y={1480} s={0.75} expr="talk" talk={rec ? Math.abs(Math.sin(t * 12)) : 0} armL={10} armR={120} look={1} />
       {/* "আর তারপর…" */}
-      {t > S(15) + 0.15 && <AbsoluteFill style={{ background: "rgba(10,20,16,0.82)", opacity: on(t, S(15) + 0.15, 0.2) }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 820, textAlign: "center", fontFamily: OLD, fontSize: 110, color: "#fff", opacity: on(t, S(15) + 0.2, 0.15) }}>আর তারপর…</div>
+      {t > S(15) - 0.05 && <AbsoluteFill style={{ background: "rgba(10,20,16,0.82)", opacity: on(t, S(15) - 0.05, 0.2) }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 820, textAlign: "center", fontFamily: OLD, fontSize: 110, color: "#fff", opacity: on(t, S(15), 0.15) }}>আর তারপর…</div>
       </AbsoluteFill>}
     </AbsoluteFill>
   );
@@ -106,7 +106,7 @@ export const App: React.FC<P> = ({ t }) => {
 
 // ================================================================ 11. the reunion, in slow motion (cue 15 second half)
 export const Reunion: React.FC<P> = ({ t }) => {
-  const a = PAUSE_B(), hug = a + 1.35;
+  const a = PAUSE_B(), hug = a + 1.2;
   const run = on(t, a, hug - a);
   const cvX = lerp(980, 640, easeOut(run)), cvS = lerp(0.45, 1.05, easeOut(run));
   return (
@@ -129,7 +129,7 @@ export const Reunion: React.FC<P> = ({ t }) => {
 
 // ================================================================ 12. the notice again: found (cues 16-18)
 export const Found: React.FC<P> = ({ t }) => {
-  const a = B(16), stamp = S(16) + 1.6, finder = S(17), free = S(18) + 1.7;
+  const a = B(16), stamp = S(16) + 1.6, finder = S(17), free = EV.free;
   return (
     <AbsoluteFill>
       <TVSlide t={t}>

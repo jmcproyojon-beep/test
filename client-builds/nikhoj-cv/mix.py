@@ -1,4 +1,4 @@
-"""Sound for the MimAI ad "নিখোঁজ সংবাদ": the client's voiceover, an original score after the doc's music notes, TV static
+"""Sound for the MimAI ad "নিখোঁজ সংবাদ": the client's voiceover with its spoken stage directions cut (clean_vo.py), an original score after the doc's music notes, TV static
 (synthesised: earshot has none), and the doc's effects made by earshot (sfx_spec.json) on the picture's events,
 ducked under the voice, with the doc's half second of silence after "আর তারপর…", mastered to -14 LUFS.
 
@@ -15,9 +15,9 @@ HERE = Path(__file__).parent
 SR = 48000
 CU = json.loads((HERE.parents[1] / "remotion-composer/src/mimaiad/cues.json").read_text())
 CUES, VO_DUR = CU["cues"], CU["dur"]; TOTAL = float(np.ceil(VO_DUR + 2.4)); N = int(TOTAL * SR)
-S = lambda n: CUES[n - 1]["s"]; E = lambda n: CUES[n - 1]["e"]
+S = lambda n: CUES[n - 1]["s"]; E = lambda n: CUES[n - 1]["e"]; EV = CU["ev"]
 B = lambda n: 0.0 if n <= 1 else (E(n - 1) + S(n)) / 2
-PAUSE_A, PAUSE_B = S(15) + 0.52, S(15) + 0.96
+PAUSE_A, PAUSE_B = EV["pause_a"], EV["pause_b"]
 rng = np.random.default_rng(23)
 T = lambda d: np.arange(int(d * SR)) / SR
 lp = lambda x, f: sosfilt(butter(2, f, "low", fs=SR, output="sos"), x)
@@ -98,7 +98,7 @@ while tt < PAUSE_A - 0.05:
     tt += beat / 2; k += 1
 
 # the reunion: an orchestra overdoing it, a timpani roll into the hug, a cymbal on it
-hug = PAUSE_B + 1.35
+hug = PAUSE_B + 1.2
 for m in (48, 55, 60, 64, 67): add(mus, strings(NOTE(m), B(16) - PAUSE_B + 0.4, cut=3200), PAUSE_B, 0.06)
 for i in range(16): add(mus, timp(NOTE(36), 0.4), hug - 1.0 + i * 0.06, 0.05 + i * 0.012)
 add(mus, timp(NOTE(36), 2.0), hug, 0.35); add(mus, cymbal(3.0), hug, 0.18)
@@ -137,23 +137,23 @@ def static(t0, d, g=0.5):
 static(0.0, 0.6, 0.55)
 for b in (B(2), B(3), B(5), B(6), B(16)): static(b - 0.02, 0.16, 0.45)
 put("riser", B(3) - 1.95, -10)
-put("typewriter", S(3), -6); put("typewriter", S(4) + 0.2, -8)
-put("drip", S(5) + 3.4, 0)
+put("typewriter", S(3), -6); put("typewriter", EV["age"], -9); put("typewriter", EV["colour"], -8)
+put("drip", E(5) - 0.3, 0)
 put("crowd", S(7), 2)
 put("whoosh", B(8) - 0.05, -4)
 tt = S(8)
 while tt < B(10): put("tick", tt, -8 if tt < S(9) else -5); tt += 0.5 if tt < S(9) else 0.25
-for at in (S(10) + 0.1, S(10) + 1.5, S(10) + 2.9, S(11) + 0.6): put("pop", at, -4); put("buzzer", at + 0.55, -2)
-put("thud", S(11) + 2.1, 0)
-put("ding", S(13) + 0.6, -2)
-put("mic", S(14) - 0.2, -2); put("pop", S(14) + 0.7, -3); put("pop", S(14) + 1.15, -1)
-put("stamp", S(16) + 1.6, 4); put("pop", S(18) + 1.7, -2)
+for k in ("whatsapp", "email", "laptop", "pendrive"): put("pop", EV[k], -4); put("buzzer", EV[k] + 0.4, -2)
+put("thud", EV["nowhere"], 0)
+put("ding", EV["mimaike"], -2)
+put("mic", S(14) - 0.2, -2); put("pop", S(14) + 0.3, -3); put("pop", S(14) + 0.85, -1)
+put("stamp", S(16) + 1.6, 4); put("pop", EV["free"], -2)
 put("pop", S(19) + 0.2, -3); put("pop", S(20) + 0.2, -3)
 put("whoosh", S(24) - 0.2, -4)
 for i in range(4): put("pop", S(24) + 0.1 + i * 0.22, -6)
 
 # ------------------------------------------------------------ voice, ducking, master
-raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(HERE / "audio/vo.wav"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(HERE / "audio/vo_clean.wav"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
 vo = np.frombuffer(raw, np.float32).astype(np.float64); vo = np.pad(vo, (0, max(0, N - len(vo))))[:N]
 venv = np.sqrt(np.maximum(lp(vo ** 2, 5), 0)); venv /= venv.max() + 1e-9
 duck = 1 - 0.6 * np.clip(venv * 5, 0, 1)

@@ -1,7 +1,9 @@
 import raw from "./cues.json";
-// the client's SRT cues, re-timed to the recorded voiceover (client-builds/nikhoj-cv/retime.py), seconds
+// the client's SRT cues on the cleaned voiceover (client-builds/nikhoj-cv/sync.py: line spans read from Whisper and the take's silences), seconds
 type Cue = { n: number; s: number; e: number; lines: string[] };
-const D = raw as unknown as { dur: number; cues: Cue[] };
+const D = raw as unknown as { dur: number; cues: Cue[]; ev: Record<string, number> };
+/** named word onsets (client-builds/nikhoj-cv/sync.py), seconds in the cleaned take */
+export const EV = D.ev;
 export const CUES = D.cues;
 export const VO_DUR = D.dur;
 export const TOTAL = Math.ceil(VO_DUR + 2.4);
