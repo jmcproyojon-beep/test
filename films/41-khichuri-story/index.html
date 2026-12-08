@@ -1,0 +1,616 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Anek'; src: url('assets/fonts/anek.woff2') format('woff2'); font-weight: 100 900; }
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="cues.js"></script>
+<script type="module">
+// 41-khichuri-story — «পাঁচ বন্ধু আর হারিয়ে যাওয়া খিচুড়ি» (9:16). A 2D cartoon on the client's own narration: five friends,
+// one picnic, no pot. Scenes follow the brief (8 scenes); every beat starts on its narration line (CUES, film seconds,
+// from cues.js). Punchlines get impact frames (flash, shake, zoom). Noman sleeps somewhere in every scene.
+const W = 1080, H = 1920, FPS = 30;
+const CUES = window.CUES, C = (i) => CUES[i - 1].t0, E = (i) => CUES[i - 1].t1;
+const DUR = window.FILM_DUR, HIT = window.HITS;
+window.DEMO = { width: W, height: H, fps: FPS, duration: DUR };
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+for (const w of [600, 800]) await document.fonts.load(`${w} 60px Anek`, 'হাঁড়ি কই খিচুড়ি নোমান ০১২৩ abc');
+await document.fonts.load('60px "Noto Color Emoji"', '🍛😴');
+await document.fonts.ready;
+
+// ---------------------------------------------------------------- palette + helpers
+const INK = '#1B1F2A', CREAM = '#FFF8EC', YEL = '#FFD23F', RED = '#E8473C', GREEN = '#17A35B', BLUE = '#2F7DE1', ORANGE = '#F08A24';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3), eIO = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x, s = 1.7) => { x = clamp(x); const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const pop = (t, t0, d = 0.35) => eBack(seg(t, t0, t0 + d));
+function rr(c, x, y, w, h, r, fill, stroke, lw = 6) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function circ(c, x, y, r, fill, stroke, lw = 6) { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function txt(c, s, x, y, { size = 60, w = 800, col = INK, align = 'center', a = 1, stroke, sw = 12, rot = 0, sc = 1 } = {}) {
+  if (a <= 0 || sc <= 0) return;
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.font = `${w} ${size}px Anek, "Noto Color Emoji"`; c.textAlign = align; c.textBaseline = 'middle';
+  if (stroke) { c.lineJoin = 'round'; c.lineWidth = sw; c.strokeStyle = stroke; c.strokeText(s, 0, 0); }
+  c.fillStyle = col; c.fillText(s, 0, 0); c.restore();
+}
+function emoji(c, e, x, y, size, rot = 0, a = 1) { c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.font = `${size}px "Noto Color Emoji"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 0, 0); c.restore(); }
+function bubble(c, x, y, w, h, tail = 'bl', fill = '#FFFFFF') {
+  c.save(); c.fillStyle = fill; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 36);
+  const tx = tail === 'bl' ? x - w / 4 : x + w / 4, d = tail === 'bl' ? -1 : 1;
+  c.moveTo(tx - 24, y + h / 2); c.lineTo(tx + d * 10 - 10, y + h / 2 + 50); c.lineTo(tx + 24, y + h / 2);
+  c.fill(); c.stroke(); c.fillRect(tx - 21, y + h / 2 - 8, 42, 12); c.restore();
+}
+
+// ---------------------------------------------------------------- the five friends
+const CH = {
+  jisan: { name: 'জিসান', skin: '#C98B5E', shirt: '#2F7DE1', pants: '#2B3445', hgt: 1.14, wid: 1.0, hair: '#1B1B1B', cap: '#E8473C' },
+  ullash: { name: 'উল্লাস', skin: '#DDA574', shirt: '#F4B400', pants: '#3B4A6B', hgt: 1.0, wid: 1.0, hair: '#2A1A12', glasses: true },
+  fahim: { name: 'ফাহিম', skin: '#B87A4B', shirt: '#17A35B', pants: '#5A4632', hgt: 0.94, wid: 1.4, hair: '#111111' },
+  noman: { name: 'নোমান', skin: '#C68E62', shirt: '#9B6BD3', pants: '#575C66', hgt: 1.02, wid: 1.15, hair: '#222222', sleepy: true },
+  rubel: { name: 'রুবেল', skin: '#C48A5A', shirt: '#FFFFFF', pants: '#1F2A44', hgt: 1.05, wid: 1.0, hair: '#151515', smart: true },
+};
+const ORDER = ['jisan', 'ullash', 'fahim', 'noman', 'rubel'];
+// one face (also used alone as chat avatars); origin = head centre, radius 78
+function face(c, id, t, { mouth = 'smile', eyes = 'open', talk = 0, brow = 0, look = 0 } = {}) {
+  const P = CH[id];
+  circ(c, 0, 0, 78, P.skin, INK, 6);
+  circ(c, -78, 6, 16, P.skin, INK, 5); circ(c, 78, 6, 16, P.skin, INK, 5); circ(c, 0, 0, 74, P.skin);
+  // hair
+  c.fillStyle = P.hair; c.beginPath();
+  if (id === 'noman') { c.arc(0, -8, 80, Math.PI * 1.05, Math.PI * 1.95); for (let k = 0; k < 6; k++) { const a = Math.PI * (1.1 + k * 0.16); c.lineTo(Math.cos(a) * 104, -8 + Math.sin(a) * 104); c.lineTo(Math.cos(a + 0.08) * 80, -8 + Math.sin(a + 0.08) * 80); } }
+  else if (id === 'fahim') { c.arc(0, -6, 80, Math.PI * 1.08, Math.PI * 1.92); c.lineTo(50, -40); c.lineTo(-50, -40); }
+  else { c.arc(0, -4, 81, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(40, -50, 10, -46); c.quadraticCurveTo(-30, -30, -78, -16); }
+  c.fill();
+  if (P.cap) { c.fillStyle = P.cap; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(0, -30, 76, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); rr(c, 10, -40, 110, 22, 11, P.cap, INK, 6); }
+  // eyes
+  const blink = (hash(Math.floor(t * 0.7), id.length) < 0.25 && (t * 0.7) % 1 < 0.12);
+  const lid = eyes === 'closed' || blink ? 1 : (P.sleepy && eyes !== 'wide' ? 0.55 : 0);
+  for (const s of [-1, 1]) {
+    const ex = s * 30 + look * 6, ey = 0;
+    if (lid >= 1) { c.strokeStyle = INK; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey - 4, 14, 0.2, Math.PI - 0.2); c.stroke(); continue; }
+    const er = eyes === 'wide' ? 22 : 17;
+    c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(ex, ey, er * 0.85, er, 0, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
+    circ(c, ex + look * 4, ey + 3, eyes === 'wide' ? 7 : 8, INK);
+    if (lid > 0) { c.fillStyle = P.skin; c.beginPath(); c.rect(ex - 20, ey - 24, 40, 24 * lid + 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(ex - 17, ey - 24 + 24 * lid + 4); c.lineTo(ex + 17, ey - 24 + 24 * lid + 4); c.stroke(); }
+  }
+  if (P.glasses) { c.strokeStyle = INK; c.lineWidth = 5; circ(c, -30, 0, 25, null, INK, 5); circ(c, 30, 0, 25, null, INK, 5); c.beginPath(); c.moveTo(-5, -2); c.lineTo(5, -2); c.stroke(); }
+  if (brow) { c.strokeStyle = INK; c.lineWidth = 7; c.lineCap = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 46, -30 - brow * 4); c.lineTo(s * 14, -26 + brow * 8); c.stroke(); } }
+  // mouth
+  c.strokeStyle = INK; c.lineWidth = 6; c.lineCap = 'round';
+  const open = talk > 0 ? 0.3 + 0.7 * Math.abs(Math.sin(t * 17 + id.length)) * talk : 0;
+  if (mouth === 'o' || open > 0.35) { c.fillStyle = '#6B1E1E'; c.beginPath(); c.ellipse(0, 40, mouth === 'o' ? 16 : 20, mouth === 'o' ? 20 : 6 + 14 * open, 0, 0, 7); c.fill(); c.stroke(); }
+  else if (mouth === 'grin') { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, 30, 30, 0.1, Math.PI - 0.1); c.closePath(); c.fill(); c.stroke(); }
+  else if (mouth === 'flat') { c.beginPath(); c.moveTo(-18, 42); c.lineTo(18, 42); c.stroke(); }
+  else if (mouth === 'sad') { c.beginPath(); c.arc(0, 58, 20, Math.PI + 0.4, -0.4); c.stroke(); }
+  else { c.beginPath(); c.arc(0, 28, 24, 0.35, Math.PI - 0.35); c.stroke(); }
+  if (id === 'noman' && eyes !== 'wide' && mouth !== 'o') { c.fillStyle = 'rgba(120,180,255,0.8)'; c.beginPath(); c.ellipse(20, 56, 5, 9, 0, 0, 7); c.fill(); }
+}
+// a full standing figure, feet centre at (x, y); s = scale. arms in radians from straight down (+ = forward/out)
+function person(c, id, x, y, s, t, o = {}) {
+  const P = CH[id], hgt = P.hgt, wid = P.wid;
+  const { flip = false, walk = 0, armL = 0.15, armR = 0.15, item = null, jump = 0, rot = 0, bob = true } = o;
+  c.save(); c.translate(x, y); c.scale(flip ? -s : s, s); c.rotate(rot);
+  c.fillStyle = 'rgba(0,0,0,0.16)'; c.beginPath(); c.ellipse(0, 0, 90 * wid, 18, 0, 0, 7); c.fill();
+  const by = -jump + (bob ? Math.sin(t * 3 + id.length) * 3 : 0);
+  c.translate(0, by);
+  const legH = 150 * hgt, torsoH = 190 * hgt, tw = 140 * wid;
+  // legs
+  for (const sgn of [-1, 1]) {
+    const sw = walk ? Math.sin(walk * Math.PI * 2 + (sgn > 0 ? Math.PI : 0)) * 0.45 : 0;
+    c.save(); c.translate(sgn * 30 * wid, -legH); c.rotate(sw);
+    rr(c, -22, 0, 44, legH - 6, 18, P.pants, INK, 5); rr(c, -26, legH - 26, 62, 30, 14, INK);
+    c.restore();
+  }
+  // arms (behind torso for the far arm)
+  const shoulderY = -legH - torsoH + 36;
+  const arm = (sgn, ang) => {
+    c.save(); c.translate(sgn * (tw / 2 - 8), shoulderY); c.rotate(-sgn * ang);
+    rr(c, -16, -10, 32, 150 * hgt, 16, P.shirt === '#FFFFFF' ? '#F2F2F2' : P.shirt, INK, 5);
+    circ(c, 0, 150 * hgt, 20, P.skin, INK, 5);
+    c.restore();
+  };
+  arm(-1, armL + (walk ? Math.sin(walk * Math.PI * 2) * 0.4 : 0));
+  // torso
+  rr(c, -tw / 2, -legH - torsoH, tw, torsoH + 16, id === 'fahim' ? 70 : 34, P.shirt, INK, 6);
+  if (P.smart) { c.fillStyle = '#DDE3EA'; c.beginPath(); c.moveTo(-30, -legH - torsoH); c.lineTo(0, -legH - torsoH + 36); c.lineTo(30, -legH - torsoH); c.fill(); rr(c, -9, -legH - torsoH + 30, 18, 90, 6, '#C0392B'); for (let k = 0; k < 3; k++) circ(c, 0, -legH - torsoH + 140 + k * 30, 4, '#9AA3AE'); }
+  if (id === 'noman') { txt(c, 'Zzz', 0, -legH - torsoH / 2, { size: 44, col: '#FFFFFF', w: 800 }); }
+  if (id === 'ullash') { c.fillStyle = '#FFFFFF'; c.font = '800 40px Anek'; c.textAlign = 'center'; c.fillText('📸', 0, -legH - torsoH / 2 + 12); }
+  arm(1, armR + (walk ? -Math.sin(walk * Math.PI * 2) * 0.4 : 0));
+  // the item in the right hand
+  if (item) { c.save(); c.translate(tw / 2 - 8, shoulderY); c.rotate(-armR); c.translate(0, 150 * hgt); c.rotate(armR); drawItem(c, item, t); c.restore(); }
+  // head
+  c.save(); c.translate(0, -legH - torsoH - 66); c.rotate(o.tilt || 0); face(c, id, t, o); c.restore();
+  c.restore();
+}
+function drawItem(c, item, t) {
+  if (item === 'speaker') { rr(c, -50, -70, 100, 140, 20, '#222831', INK, 5); circ(c, 0, -25, 26, '#555', '#888', 4); circ(c, 0, 35, 18, '#555', '#888', 4); circ(c, 0, -25, 10, '#111'); }
+  else if (item === 'phone') { rr(c, -26, -46, 52, 92, 10, INK); rr(c, -21, -40, 42, 76, 6, '#8FD3FF'); }
+  else if (item === 'selfie') { c.strokeStyle = '#555'; c.lineWidth = 8; c.beginPath(); c.moveTo(0, 0); c.lineTo(60, -200); c.stroke(); rr(c, 36, -262, 52, 80, 8, INK); circ(c, 62, -225, 10, '#8FD3FF'); }
+  else if (item === 'chanachur') { chanachurPack(c, 0, -10, 0.8); }
+  else if (item === 'match') { rr(c, -6, -80, 12, 90, 4, '#E9C46A', INK, 3); circ(c, 0, -84, 10, '#C0392B'); flame(c, 0, -100, 0.9, t); }
+  else if (item === 'alarm') { alarmClock(c, 0, -30, 0.8, t, true); }
+  else if (item === 'plate') { c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, -10, 70, 22, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#E5B53A'; c.beginPath(); c.ellipse(0, -20, 44, 16, 0, Math.PI, 0); c.fill(); }
+}
+function chanachurPack(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#E8473C'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(-50, -70); c.lineTo(50, -70); c.lineTo(56, 70); c.lineTo(-56, 70); c.closePath(); c.fill(); c.stroke(); rr(c, -40, -30, 80, 56, 10, '#FFD23F'); txt(c, 'চানাচুর', 0, -2, { size: 24, col: RED }); c.restore(); }
+function flame(c, x, y, s, t) { c.save(); c.translate(x, y); c.scale(s * (1 + Math.sin(t * 30) * 0.08), s); const g = c.createRadialGradient(0, 0, 2, 0, 0, 40); g.addColorStop(0, '#FFF6B0'); g.addColorStop(0.5, '#FFB52E'); g.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -46); c.quadraticCurveTo(26, 0, 0, 20); c.quadraticCurveTo(-26, 0, 0, -46); c.fill(); c.restore(); }
+function alarmClock(c, x, y, s, t, ring) { c.save(); c.translate(x, y); c.scale(s, s); if (ring) c.rotate(Math.sin(t * 50) * 0.18); circ(c, -40, -55, 22, '#FFD23F', INK, 5); circ(c, 40, -55, 22, '#FFD23F', INK, 5); circ(c, 0, 0, 62, RED, INK, 6); circ(c, 0, 0, 48, '#FFFFFF'); c.strokeStyle = INK; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -32); c.moveTo(0, 0); c.lineTo(22, 10); c.stroke(); c.restore(); if (ring) for (let k = 0; k < 3; k++) { c.save(); c.globalAlpha = 0.8; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.arc(x, y, (80 + k * 26) * s, -2.4, -1.9); c.stroke(); c.beginPath(); c.arc(x, y, (80 + k * 26) * s, -1.2, -0.7); c.stroke(); c.restore(); } }
+// Noman asleep, lying on the ground (head at the left), with a blanket and floating Zzz
+function sleeper(c, x, y, s, t, { blanket = true, snore = true } = {}) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = 'rgba(0,0,0,0.16)'; c.beginPath(); c.ellipse(40, 8, 230, 22, 0, 0, 7); c.fill();
+  rr(c, -100, -70, 330, 76, 36, CH.noman.shirt, INK, 6);
+  if (blanket) { c.fillStyle = '#4FA3A5'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.roundRect(-60, -86 - Math.sin(t * 2.2) * 5, 310, 96, 30); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 8; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(-30 + k * 60, -80); c.lineTo(-30 + k * 60, 0); c.stroke(); } }
+  c.save(); c.translate(-150, -50); c.rotate(-Math.PI / 2 + 0.25); face(c, 'noman', t, { eyes: 'closed', mouth: 'o' }); c.restore();
+  if (snore) for (let k = 0; k < 3; k++) { const p = ((t * 0.6 + k / 3) % 1); txt(c, 'Z', -120 + p * 90, -150 - p * 170, { size: 46 + k * 10, col: '#FFFFFF', stroke: INK, sw: 8, a: Math.sin(p * Math.PI) }); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the world
+function sky(c, top, bot) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+function cloud(c, x, y, s, col = '#FFFFFF') { c.fillStyle = col; for (const [dx, dy, r] of [[0, 0, 60], [60, -20, 70], [130, 0, 55], [65, 20, 60]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); } }
+function tree(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); rr(c, -22, -220, 44, 230, 12, '#8B5A2B', INK, 5); for (const [dx, dy, r] of [[0, -300, 120], [-90, -240, 90], [90, -240, 90], [0, -200, 90]]) circ(c, dx, dy, r, '#3FA34D', INK, 6); for (const [dx, dy, r] of [[0, -300, 112], [-90, -240, 82], [90, -240, 82], [0, -200, 82]]) circ(c, dx, dy, r, '#3FA34D'); c.restore(); }
+// riverbank: tod = 0 day, 1 evening
+function riverbank(c, t, tod = 0, gy = 1180) {
+  const top = tod ? '#F5845C' : '#7CC8F8', bot = tod ? '#FFD39A' : '#DFF3FF'; sky(c, top, bot);
+  if (tod) circ(c, 820, 760, 110, '#FFB347'); else circ(c, 860, 260, 90, '#FFE066');
+  cloud(c, ((t * 14) % 1500) - 300, 300, 0.9, tod ? '#FFD7B8' : '#FFFFFF'); cloud(c, 900 - ((t * 9) % 1500), 470, 0.6, tod ? '#FFD7B8' : '#FFFFFF');
+  c.fillStyle = tod ? '#6E8B4E' : '#7DBB5A'; c.beginPath(); c.moveTo(0, 860); c.quadraticCurveTo(300, 780, 560, 850); c.quadraticCurveTo(820, 900, 1080, 820); c.lineTo(1080, 960); c.lineTo(0, 960); c.fill();
+  c.fillStyle = tod ? '#E58A6A' : '#4DA8E0'; c.fillRect(0, 930, W, 130);
+  c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 6; for (let r = 0; r < 3; r++) { c.beginPath(); for (let xx = -20; xx <= W + 20; xx += 24) c.lineTo(xx, 960 + r * 34 + Math.sin(xx * 0.02 + t * 2.5 + r) * 7); c.stroke(); }
+  c.fillStyle = tod ? '#7FA05A' : '#8BCB62'; c.fillRect(0, 1050, W, H - 1050);
+  c.fillStyle = tod ? '#6F8F4C' : '#79B954'; for (let k = 0; k < 40; k++) { const gx = hash(k, 3) * W, gyy = 1080 + hash(k, 4) * 760; c.beginPath(); c.moveTo(gx, gyy); c.lineTo(gx + 8, gyy - 26); c.lineTo(gx + 16, gyy); c.fill(); }
+}
+function stove(c, x, y, s, { fire = 0, pot = 0, t = 0, steam = 0 } = {}) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  for (const [dx, dy] of [[-90, 0], [90, 0], [0, 30]]) rr(c, dx - 40, dy - 50, 80, 56, 8, '#B5532F', INK, 5);
+  c.strokeStyle = '#6B4226'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(-60, -10); c.lineTo(60, -40); c.moveTo(-60, -40); c.lineTo(60, -10); c.stroke();
+  if (fire > 0) for (let k = 0; k < 3; k++) flame(c, -30 + k * 30, -70, fire * (1.4 + 0.3 * Math.sin(t * 9 + k)), t + k);
+  if (pot > 0) { c.save(); c.globalAlpha = pot; c.fillStyle = '#3B3F46'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(-120, -80); c.lineTo(120, -80); c.quadraticCurveTo(130, -10, 80, 0); c.lineTo(-80, 0); c.quadraticCurveTo(-130, -10, -120, -80); c.fill(); c.stroke(); c.fillStyle = '#E5B53A'; c.beginPath(); c.ellipse(0, -80, 118, 26, 0, 0, 7); c.fill(); c.stroke(); for (let k = 0; k < 9; k++) circ(c, -80 + hash(k, 9) * 160, -82 + (hash(k, 8) - 0.5) * 24, 6, k % 3 ? '#F2D06B' : '#C27C2C'); c.restore(); }
+  if (steam > 0) for (let k = 0; k < 4; k++) { const p = (t * 0.5 + k / 4) % 1; c.save(); c.globalAlpha = steam * Math.sin(p * Math.PI) * 0.8; c.strokeStyle = '#FFFFFF'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); const sx = -60 + k * 40; for (let q = 0; q <= 10; q++) c.lineTo(sx + Math.sin(q * 0.9 + t * 3 + k) * 16, -110 - p * 160 - q * 14); c.stroke(); c.restore(); }
+  c.restore();
+}
+function moonNight(c, t) { sky(c, '#0F1B3D', '#2B3A6B'); for (let k = 0; k < 60; k++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + k)); circ(c, hash(k, 1) * W, hash(k, 2) * 900, 2 + hash(k, 3) * 3, `rgba(255,255,255,${a})`); } circ(c, 840, 240, 90, '#FFF3C4'); circ(c, 880, 210, 80, '#0F1B3D'); }
+// a phone screen container (portrait), centre (x,y), inner w×h
+function phoneFrame(c, x, y, w, h, inner, { dark = false } = {}) {
+  c.save(); c.translate(x, y);
+  rr(c, -w / 2 - 26, -h / 2 - 26, w + 52, h + 52, 70, '#11141B'); rr(c, -w / 2, -h / 2, w, h, 48, dark ? '#0B141A' : '#EAE3D8');
+  c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 48); c.clip(); inner(c); c.restore();
+  rr(c, -70, -h / 2 + 4, 140, 30, 15, '#11141B'); c.restore();
+}
+
+// ---------------------------------------------------------------- impact + camera
+let CAM = { z: 1, x: W / 2, y: H / 2, shake: 0, flash: 0 };
+function impact(t, t0, { z = 0.25, shake = 26, flash = 0.9 } = {}) { const a = t - t0; if (a < 0 || a > 1.2) return; const k = Math.exp(-a * 5); CAM.z *= 1 + z * Math.exp(-a * 3.2); CAM.shake = Math.max(CAM.shake, shake * k); CAM.flash = Math.max(CAM.flash, flash * Math.exp(-a * 9)); }
+// speed lines behind an impact frame
+function speedLines(c, t, a, col = 'rgba(255,255,255,0.85)') { if (a <= 0) return; c.save(); c.globalAlpha = a; c.fillStyle = col; for (let k = 0; k < 44; k++) { const ang = k / 44 * Math.PI * 2 + hash(k, Math.floor(t * 12)) * 0.08, r0 = 380 + hash(k, 7) * 160; c.beginPath(); c.moveTo(W / 2 + Math.cos(ang) * r0, H * 0.42 + Math.sin(ang) * r0); c.lineTo(W / 2 + Math.cos(ang - 0.03) * 1600, H * 0.42 + Math.sin(ang - 0.03) * 1600); c.lineTo(W / 2 + Math.cos(ang + 0.03) * 1600, H * 0.42 + Math.sin(ang + 0.03) * 1600); c.fill(); } c.restore(); }
+function burst(c, x, y, r, col, a = 1, n = 14, rot = 0) { c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); for (let k = 0; k < n * 2; k++) { const rr2 = k % 2 ? r * 0.72 : r; c.lineTo(Math.cos(k / (n * 2) * Math.PI * 2) * rr2, Math.sin(k / (n * 2) * Math.PI * 2) * rr2); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
+// a tilted label sticker (freeze-frame name tags)
+function tag(c, s, x, y, k, col = YEL, rot = -0.06, size = 54) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Noto Color Emoji"`; const w = c.measureText(s).width + 60; rr(c, -w / 2, -size * 0.85, w, size * 1.7, 18, col, INK, 7); txt(c, s, 0, 2, { size, col: INK }); c.restore(); }
+
+// ---------------------------------------------------------------- SCENE 1 · hook: five friends, an empty stove
+function sHook(c, t) {
+  const a = t - C(1);
+  riverbank(c, t);
+  const zk = eIO(seg(a, 1.0, 2.2));
+  c.save(); c.translate(W / 2, 1300); c.scale(lerp(1, 1.7, zk), lerp(1, 1.7, zk)); c.translate(-W / 2, -1300 + lerp(0, -60, zk));
+  stove(c, W / 2, 1340, 1.0, { t });
+  const pos = [[150, 1300, 'jisan'], [330, 1230, 'ullash'], [770, 1230, 'fahim'], [940, 1310, 'rubel']];
+  for (const [px, py, id] of pos) person(c, id, px, py, 0.62, t, { mouth: a > 1.2 ? 'o' : 'smile', eyes: a > 1.2 ? 'wide' : 'open', armL: a > 1.2 ? 2.4 : 0.15, armR: a > 1.2 ? 2.4 : 0.15, flip: px > W / 2, item: id === 'jisan' ? 'speaker' : id === 'fahim' ? 'chanachur' : null });
+  sleeper(c, 560, 1560, 0.55, t);
+  // the empty spot where the pot should be
+  if (a > 1.0) { c.save(); c.globalAlpha = seg(a, 1.0, 1.4); c.setLineDash([18, 14]); c.strokeStyle = RED; c.lineWidth = 8; c.beginPath(); c.ellipse(W / 2, 1270, 130, 50, 0, 0, 7); c.stroke(); c.restore(); }
+  c.restore();
+  impact(t, C(1) + 1.25, { z: 0.12, shake: 22, flash: 0.5 });
+  if (a > 1.2) { burst(c, W / 2, 640, 300 * pop(t, C(1) + 1.2), YEL, 1, 16, t * 0.3); txt(c, 'হাঁড়ি কই?!', W / 2, 640, { size: 150, col: RED, stroke: '#FFFFFF', sw: 20, sc: pop(t, C(1) + 1.25), rot: -0.05 }); }
+  if (t > C(2)) { tag(c, 'চলো, শুরু থেকে দেখি ⏪', W / 2, 380, seg(t, C(2), C(2) + 0.35), '#FFFFFF', 0.04, 48); }
+}
+// ---------------------------------------------------------------- SCENE 2 · the group chat
+const MSGS = [ // [cue, who, text, highlight]
+  [4, 'ullash', 'কাল নদীর পাড়ে পিকনিক! 🏞️ খিচুড়ি আর মুরগি হবে! 🍛🍗', null],
+  [6, 'jisan', 'রান্না আমি পারি, টেনশন নিস না 😎', ['পারি,', 'টেনশন', 'নিস', 'না']],
+  [7, 'fahim', 'বাজার? ওটা তো সহজ, হয়ে যাবে 👍', ['হয়ে', 'যাবে']],
+  [8, 'noman', 'জায়গা আমি চিনি। শুধু আমাকে ঘুম থেকে তুলিস 😴', null],
+  [9, 'rubel', 'পারফেক্ট! প্ল্যান রেডি! ✅', null],
+];
+// wrap a string into lines of max width (in the current font)
+function wrap(c, s, maxW) { const words = s.split(' '), lines = []; let cur = ''; for (const w of words) { const tryS = cur ? cur + ' ' + w : w; if (c.measureText(tryS).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tryS; } if (cur) lines.push(cur); return lines; }
+function chatMsg(c, m, y, k, t, w = 560) {
+  const [, who, text, hl] = m; if (k <= 0) return 0;
+  const left = who !== 'rubel';
+  c.save(); c.font = '600 40px Anek, "Noto Color Emoji"'; const lines = wrap(c, text, w - 60), h = 70 + lines.length * 52;
+  const bx = left ? -340 + 90 : 340 - w, ax = left ? -340 + 40 : 0;
+  c.translate(0, y); c.globalAlpha = clamp(k * 2); c.translate(left ? bx : bx + w, 0); c.scale(eBack(k), eBack(k)); c.translate(left ? -bx : -(bx + w), 0);
+  if (left) { c.save(); c.translate(ax, 46); c.scale(0.4, 0.4); face(c, who, t, { mouth: 'smile' }); c.restore(); }
+  rr(c, bx, 0, w, h, 26, left ? '#FFFFFF' : '#D7F8C4');
+  txt(c, CH[who].name, bx + 26, 34, { size: 30, col: [BLUE, '#C98A00', GREEN, '#8E44AD', RED][ORDER.indexOf(who)], align: 'left', w: 800 });
+  lines.forEach((ln, i) => {
+    const ly = 84 + i * 52; let lx = bx + 26;
+    // highlight the brief's yellow words
+    if (hl) for (const hw of hl) { const at = (' ' + ln + ' ').indexOf(' ' + hw + ' '); if (at >= 0) { c.font = '600 40px Anek, "Noto Color Emoji"'; const x0 = c.measureText(ln.slice(0, at)).width, ww = c.measureText(hw).width; rr(c, lx + x0 - 6, ly - 26, ww + 12, 52, 10, YEL); } }
+    txt(c, ln, lx, ly, { size: 40, col: INK, align: 'left', w: 600 });
+  });
+  c.restore();
+  return h + 26;
+}
+function sChat(c, t) {
+  const night = seg(t, C(10), C(10) + 0.5) * (1 - seg(t, C(11), C(11) + 0.4));
+  moonNight(c, t);
+  // the phone, with the chat
+  const pk = eOut(seg(t, C(3), C(3) + 0.6)), py = lerp(1400, 820, pk);
+  if (night < 1) {
+    c.save(); c.globalAlpha = 1 - night;
+    phoneFrame(c, W / 2, py, 720, 1280, (c) => {
+      // header
+      rr(c, -360, -640, 720, 150, 0, '#075E54'); txt(c, 'পিকনিক গ্যাং 🍛', -230, -560, { size: 44, col: '#FFFFFF', align: 'left' }); txt(c, '৫ জন সদস্য', -230, -514, { size: 28, col: '#BFE6DA', align: 'left', w: 600 });
+      circ(c, -290, -540, 44, '#FFD23F'); emoji(c, '🏕️', -290, -538, 50);
+      txt(c, 'বৃহস্পতিবার, রাত ১১:৪২', 0, -440, { size: 28, col: '#6B6B6B', w: 600 });
+      let y = -400, total = 0; const hs = [];
+      for (const m of MSGS) { const k = seg(t, C(m[0]) - 0.05, C(m[0]) + 0.3); hs.push(k); }
+      // measure total height to scroll the newest into view
+      c.save(); let tot = 0; for (let i = 0; i < MSGS.length; i++) if (hs[i] > 0) { c.font = '600 40px Anek, "Noto Color Emoji"'; tot += 70 + wrap(c, MSGS[i][2], 500).length * 52 + 26; } c.restore();
+      const scroll = Math.max(0, tot - 980);
+      c.translate(0, -scroll);
+      for (let i = 0; i < MSGS.length; i++) { const k = hs[i]; if (k > 0) y += chatMsg(c, MSGS[i], y, k, t); if (i === 0 && t > C(5)) { const n = Math.min(47, Math.floor(seg(t, C(5), C(5) + 2.2) * 47)); rr(c, -320, y, 640, 76, 38, '#FFFFFF'); txt(c, `😂🔥🙌😍🍗 +${String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}`, 0, y + 40, { size: 40, col: INK }); y += 100; } }
+      // typing input bar
+      c.translate(0, scroll); rr(c, -340, 540, 680, 80, 40, '#FFFFFF'); txt(c, 'মেসেজ লিখুন…', -300, 580, { size: 30, col: '#999', align: 'left', w: 600 });
+    });
+    c.restore();
+  }
+  // emoji rain over everything
+  if (t > C(5) && t < C(5) + 3.2) { const a = t - C(5); const E = ['😂', '🔥', '🙌', '😍', '🍗', '🍛', '🎉', '💯']; for (let k = 0; k < 47; k++) { const st = hash(k, 1) * 1.6; if (a < st) continue; const p = a - st; emoji(c, E[k % E.length], hash(k, 2) * W, -80 + p * (700 + hash(k, 3) * 600), 70 + hash(k, 4) * 40, Math.sin(p * 4 + k) * 0.4); } }
+  // night: everyone sleeps happy
+  if (night > 0) {
+    c.save(); c.globalAlpha = night;
+    moonNight(c, t);
+    ORDER.forEach((id, i) => { const x = 140 + i * 200, y = 1080 + (i % 2) * 40; rr(c, x - 90, y - 20, 180, 260, 24, '#3D4E8A', INK, 6); rr(c, x - 70, y - 10, 140, 60, 24, '#FFFFFF', INK, 5); c.save(); c.translate(x, y + 10); c.scale(0.62, 0.62); face(c, id, t, { eyes: 'closed', mouth: 'smile' }); c.restore(); rr(c, x - 90, y + 70, 180, 170, 20, ['#F4B400', '#E8473C', '#17A35B', '#4FA3A5', '#2F7DE1'][i], INK, 6); for (let q = 0; q < 2; q++) { const p = ((t * 0.5 + i * 0.2 + q / 2) % 1); txt(c, 'z', x + 50 + p * 40, y - 60 - p * 120, { size: 40, col: '#FFFFFF', a: Math.sin(p * Math.PI) }); } });
+    txt(c, '😴 সবাই খুশি…', W / 2, 760, { size: 70, col: '#FFFFFF', stroke: INK, sw: 12 });
+    c.restore();
+  }
+  // nobody wrote who brings what
+  if (t > C(11)) {
+    const k = seg(t, C(11), C(11) + 0.35);
+    c.save(); c.fillStyle = `rgba(0,0,0,${0.55 * k})`; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.translate(W / 2, 800); c.scale(eBack(k), eBack(k)); rr(c, -400, -380, 800, 760, 40, CREAM, INK, 8);
+    txt(c, 'কে কী আনবে?', 0, -300, { size: 70, col: INK });
+    ['চাল-ডাল', 'মুরগি', 'হাঁড়ি', 'মসলা'].forEach((it, i) => { const y = -170 + i * 140; rr(c, -330, y - 45, 90, 90, 14, '#FFFFFF', INK, 6); txt(c, it, -200, y, { size: 56, align: 'left' }); txt(c, '???', 250, y, { size: 64, col: RED, a: seg(t, C(11) + 0.4 + i * 0.35, C(11) + 0.6 + i * 0.35) }); });
+    c.restore();
+  }
+}
+// ---------------------------------------------------------------- SCENE 3 · the bags are opened
+const BAGS = [ // [cue, who, label, item, x]
+  [13, 'jisan', '🔊 ব্লুটুথ স্পিকার', 'speaker', 140],
+  [14, 'ullash', '🤳 সেলফি স্টিক + রিং লাইট', 'selfie', 340],
+  [15, 'fahim', '🥜 চানাচুর × ৩', 'chanachur', 545],
+  [16, 'noman', '🛌 কম্বল', null, 745],
+  [17, 'rubel', '🔥 একটা ম্যাচবাক্স', 'phone', 940],
+];
+function sBags(c, t) {
+  riverbank(c, t);
+  // which friend is in focus (freeze frame + zoom)
+  let fi = -1; for (let i = 0; i < BAGS.length; i++) if (t >= C(BAGS[i][0])) fi = i;
+  const final = t >= C(18);
+  const fk = fi >= 0 && !final ? eOut(seg(t, C(BAGS[fi][0]), C(BAGS[fi][0]) + 0.35)) : 0;
+  const fx = fi >= 0 ? BAGS[fi][4] : W / 2;
+  c.save();
+  const z = final ? 1 : lerp(1, 1.55, fk); c.translate(W / 2, 1100); c.scale(z, z); c.translate(-lerp(W / 2, fx, fk * 0.95), -1100);
+  stove(c, W / 2, 1520, 0.8, { t });
+  BAGS.forEach(([cue, id, , item, x], i) => {
+    const shown = t >= C(cue);
+    if (id === 'noman' && shown && t > C(cue) + 0.9) { sleeper(c, x, 1260, 0.5, t); return; }
+    const freeze = fi === i && !final && t - C(cue) < 1.6;
+    const tt = freeze && t - C(cue) > 0.35 ? C(cue) + 0.35 : t;
+    person(c, id, x, 1250 + (i % 2) * 30, 0.56, tt, { item: shown ? item : null, armR: shown && item ? (item === 'selfie' ? 2.6 : 1.4) : 0.15, mouth: shown ? 'grin' : 'smile', eyes: id === 'rubel' && shown ? 'open' : 'open' });
+    if (!shown) rr(c, x - 50, 1190, 100, 80, 20, '#8C6B4A', INK, 5);
+    if (id === 'ullash' && shown) { circ(c, x + 120, 1020, 52, null, '#FFF7C2', 14); circ(c, x + 120, 1020, 52, null, INK, 4); }
+    if (id === 'rubel' && shown) { rr(c, x - 110, 1090, 70, 46, 6, '#E9C46A', INK, 4); rr(c, x - 104, 1096, 30, 34, 3, '#C0392B'); }
+  });
+  c.restore();
+  // freeze-frame label
+  if (fi >= 0 && !final) {
+    const a = t - C(BAGS[fi][0]); const k = seg(a, 0.25, 0.55);
+    if (a < 1.6) { c.save(); c.fillStyle = `rgba(255,255,255,${0.6 * Math.exp(-a * 8)})`; c.fillRect(0, 0, W, H); c.restore(); }
+    burst(c, W / 2, 470, 210 * eBack(k), '#FFFFFF', 0.9, 14, t * 0.4);
+    txt(c, CH[BAGS[fi][1]].name, W / 2, 380, { size: 64, col: BLUE, sc: eBack(k), stroke: '#FFFFFF', sw: 10 });
+    tag(c, BAGS[fi][2], W / 2, 500, k, YEL, -0.04, 56);
+    if (fi === 3 && a > 0.9) txt(c, '😴 এসেই শুয়ে পড়ল', W / 2, 640, { size: 48, col: '#FFFFFF', stroke: INK, sw: 10, sc: pop(t, C(16) + 0.9) });
+  }
+  // the checklist: nothing for the khichuri
+  if (final) {
+    const k = seg(t, C(18), C(18) + 0.3);
+    c.save(); c.fillStyle = `rgba(0,0,0,${0.4 * k})`; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.translate(W / 2, 760); c.scale(eBack(k), eBack(k)); c.rotate(-0.02); rr(c, -380, -380, 760, 760, 30, CREAM, INK, 8);
+    txt(c, 'খিচুড়ির লিস্ট', 0, -300, { size: 64 });
+    const items = ['চাল', 'ডাল', 'মুরগি', 'হাঁড়ি'], span = E(18) - C(18) - 0.2;
+    items.forEach((it, i) => { const y = -170 + i * 140, ts = C(18) + 0.15 + i * span / 4; txt(c, it, -220, y, { size: 66, align: 'left' }); const s = pop(t, ts, 0.25); if (s > 0) { c.save(); c.translate(200, y); c.scale(s, s); c.strokeStyle = RED; c.lineWidth = 22; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, -40); c.lineTo(40, 40); c.moveTo(40, -40); c.lineTo(-40, 40); c.stroke(); c.restore(); } });
+    c.restore();
+  }
+}
+// ---------------------------------------------------------------- SCENE 4 · the argument
+function sArgue(c, t) {
+  riverbank(c, t);
+  if (t < C(21)) {
+    // the lit match + «চানাচুর ভাজি?»
+    stove(c, W / 2, 1440, 1.1, { t, fire: t > C(19) + 0.6 ? 0.25 : 0 });
+    person(c, 'jisan', 330, 1400, 0.78, t, { item: 'match', armR: 1.6, talk: t < C(20) ? 0.8 : 0, mouth: t < C(20) ? 'smile' : 'flat', brow: t > C(19) + 2 ? 0.6 : 0 });
+    const fp = t > C(20);
+    person(c, 'fahim', 790, 1420, 0.74, t, { item: 'chanachur', armR: fp ? 2.7 : 0.8, flip: true, mouth: fp ? 'grin' : 'smile', talk: fp && t < E(20) ? 0.8 : 0 });
+    sleeper(c, 620, 1700, 0.5, t);
+    if (fp) { const a = t - C(20); speedLines(c, t, 0.9 * (1 - seg(a, 1.4, 1.9))); impact(t, C(20), { z: 0.22, shake: 30, flash: 0.95 });
+      bubble(c, W / 2 + 80, 520, 640, 200, 'br', YEL); txt(c, 'চানাচুর ভাজি? 🤨', W / 2 + 80, 520, { size: 82, col: INK, sc: pop(t, C(20)) }); }
+    else { bubble(c, 420, 640, 640, 220); txt(c, 'রান্না তো পারি…', 420, 600, { size: 50, sc: pop(t, C(19) + 0.3) }); txt(c, 'কিন্তু রাঁধবটা কী? 🤔', 420, 670, { size: 50, sc: pop(t, C(19) + 1.4) }); }
+    return;
+  }
+  if (t < C(22)) {
+    // the dust-cloud fight
+    const a = t - C(21);
+    for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2 + a * 1.5, r = 230 + Math.sin(a * 9 + k) * 30; circ(c, W / 2 + Math.cos(ang) * r, 1080 + Math.sin(ang) * r * 0.7, 140 + hash(k, 2) * 40, '#D8D2C4', INK, 6); }
+    for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2 + a * 1.5, r = 230 + Math.sin(a * 9 + k) * 30; circ(c, W / 2 + Math.cos(ang) * r, 1080 + Math.sin(ang) * r * 0.7, 134 + hash(k, 2) * 40, '#E8E3D6'); }
+    circ(c, W / 2, 1080, 260, '#E8E3D6');
+    // limbs, faces and stars popping out of the cloud
+    ['jisan', 'ullash', 'fahim', 'rubel'].forEach((id, i) => { const ph = a * 5 + i * 1.7, ang = ph * 0.7; c.save(); c.translate(W / 2 + Math.cos(ang) * 200, 1080 + Math.sin(ang) * 140); c.scale(0.55, 0.55); c.rotate(Math.sin(ph) * 0.3); face(c, id, t, { mouth: 'o', brow: 1, eyes: 'wide' }); c.restore(); });
+    for (let k = 0; k < 6; k++) { const p = (a * 2 + k / 6) % 1; c.save(); c.translate(W / 2 + Math.cos(k * 1.3) * 300 * p, 1080 + Math.sin(k * 1.3) * 200 * p); c.rotate(p * 6); c.globalAlpha = 1 - p; burst(c, 0, 0, 40, YEL, 1, 5); c.restore(); }
+    for (let k = 0; k < 4; k++) { const ang = a * 6 + k * 1.6; c.save(); c.translate(W / 2 + Math.cos(ang) * 300, 1080 + Math.sin(ang) * 200); c.rotate(ang); rr(c, -14, -50, 28, 100, 14, CH[ORDER[k]].shirt, INK, 5); circ(c, 0, 56, 24, CH[ORDER[k]].skin, INK, 5); c.restore(); }
+    sleeper(c, 760, 1700, 0.5, t);
+    impact(t, C(21) + 0.05, { z: 0.06, shake: 14, flash: 0 }); CAM.shake = Math.max(CAM.shake, 8);
+    const q1 = pop(t, C(21) + 1.3), q2 = pop(t, C(21) + 2.6);
+    if (q1 > 0) { c.save(); c.translate(330, 520); c.scale(q1, q1); bubble(c, 0, 0, 460, 160); txt(c, 'তুই বলেছিলি! 😠', 0, 0, { size: 52, col: RED }); c.restore(); }
+    if (q2 > 0) { c.save(); c.translate(740, 740); c.scale(q2, q2); bubble(c, 0, 0, 520, 160, 'br'); txt(c, 'না, তুই বলেছিলি! 😤', 0, 0, { size: 52, col: RED }); c.restore(); }
+    return;
+  }
+  // Rubel scrolls the chat → search «আমি আনব» → 0 results
+  riverbank(c, t);
+  c.save(); c.fillStyle = 'rgba(15,20,35,0.55)'; c.fillRect(0, 0, W, H); c.restore();
+  const sc = eIO(seg(t, C(22), C(23))) * 520;
+  phoneFrame(c, W / 2, 800, 720, 1200, (c) => {
+    rr(c, -360, -600, 720, 130, 0, '#075E54'); txt(c, 'পিকনিক গ্যাং 🍛', -300, -535, { size: 42, col: '#FFFFFF', align: 'left' });
+    c.save(); c.translate(0, -sc);
+    let y = -440; for (const m of [MSGS[0], MSGS[1], MSGS[2], MSGS[3], MSGS[4], MSGS[1], MSGS[2]]) y += chatMsg(c, m, y, 1, t, 540);
+    c.restore();
+    // the yellow words, pulsing once he reads them
+    if (t > C(23) && t < C(24)) { const p = 0.5 + 0.5 * Math.sin((t - C(23)) * 8); c.save(); c.globalAlpha = 0.25 * p; c.fillStyle = YEL; c.fillRect(-360, -470, 720, 1070); c.restore(); }
+    // the search bar
+    if (t > HIT[24] - 1.3) {
+      const k = seg(t, HIT[24] - 1.3, HIT[24] - 1.0);
+      c.save(); c.fillStyle = `rgba(255,255,255,${0.96 * k})`; c.fillRect(-360, -470, 720, 1070); c.restore();
+      rr(c, -320, -440, 640, 90, 45, '#F0F2F5', '#C9CED6', 4); emoji(c, '🔍', -270, -394, 40);
+      const q = '"আমি আনব"', n = Math.floor(seg(t, HIT[24] - 1.0, HIT[24] - 0.15) * q.length); txt(c, q.slice(0, n) + ((t * 3) % 1 < 0.5 ? '|' : ''), -220, -394, { size: 44, align: 'left' });
+      if (t > HIT[24]) { const s = pop(t, HIT[24]); txt(c, '0 results', 0, -120, { size: 110, col: RED, sc: s }); txt(c, 'কেউ একবারও লেখেনি 🙈', 0, 10, { size: 50, col: INK, sc: s }); }
+    }
+  });
+  if (t > HIT[24]) impact(t, HIT[24], { z: 0.18, shake: 26, flash: 0.7 });
+  person(c, 'rubel', 900, 1560, 0.5, t, { item: 'phone', armR: 1.4, mouth: t > HIT[24] ? 'o' : 'flat', eyes: t > HIT[24] ? 'wide' : 'open', flip: true });
+  sleeper(c, 220, 1640, 0.42, t);
+}
+// ---------------------------------------------------------------- SCENE 5 · the 2 km walk, the jhalmuri party, the post, the wake-up
+function village(c, t, scroll) {
+  sky(c, '#7CC8F8', '#E7F7FF'); cloud(c, 200 - scroll * 0.1 % 1400, 300, 0.8);
+  for (let k = 0; k < 8; k++) { const x = ((k * 330 - scroll * 0.4) % 2640 + 2640) % 2640 - 300; tree(c, x, 1000, 0.8 + hash(k, 1) * 0.3); }
+  c.fillStyle = '#C9A26B'; c.fillRect(0, 1000, W, 360); c.fillStyle = '#8BCB62'; c.fillRect(0, 1360, W, H - 1360);
+  c.fillStyle = 'rgba(0,0,0,0.08)'; for (let k = 0; k < 12; k++) { const x = ((k * 140 - scroll) % 1680 + 1680) % 1680 - 200; c.beginPath(); c.ellipse(x, 1180 + (k % 3) * 50, 30, 8, 0, 0, 7); c.fill(); }
+}
+function sWalk(c, t) {
+  if (t < C(26)) {
+    const a = t - C(25), scroll = a * 420;
+    village(c, t, scroll);
+    // the signpost scrolls past; distance counter
+    const sx = 1300 - scroll * 1.0; if (sx > -300) { rr(c, sx - 10, 900, 20, 300, 6, '#8B5A2B'); rr(c, sx - 170, 820, 340, 110, 16, '#FFFFFF', INK, 6); txt(c, 'দোকান ২ কি.মি. ➜', sx, 876, { size: 40 }); }
+    ['ullash', 'fahim', 'rubel'].forEach((id, i) => person(c, id, 220 + i * 230, 1290 + (i % 2) * 20, 0.6, t, { walk: a * 1.6 + i * 0.3, mouth: 'flat', tilt: 0.1, item: id === 'ullash' ? 'selfie' : null, armR: id === 'ullash' ? 2.4 : 0.15 }));
+    // Jisan carries the sleeping Noman on his back
+    const jx = 880; person(c, 'jisan', jx, 1300, 0.62, t, { walk: a * 1.6 + 1.1, mouth: 'sad', armL: 0.9, armR: 0.9, tilt: 0.12, flip: true });
+    c.save(); c.translate(jx + 20, 1300 - 270); c.rotate(-0.35); sleeper(c, 0, 0, 0.42, t, { blanket: false }); c.restore();
+    const km = (Math.min(2, a / (C(26) - C(25)) * 2)).toFixed(1).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+    tag(c, `🚶 ${km} / ২ কি.মি.`, W / 2, 420, seg(a, 0, 0.3), '#FFFFFF', 0.03, 56);
+    for (let k = 0; k < 6; k++) { const p = (a * 1.2 + k / 6) % 1; emoji(c, '💦', 120 + k * 160, 1000 - p * 120, 40, 0, Math.sin(p * Math.PI) * 0.8); }
+    return;
+  }
+  if (t < C(27)) {
+    // the village shop: jhalmuri
+    const a = t - C(26);
+    sky(c, '#7CC8F8', '#E7F7FF'); c.fillStyle = '#C9A26B'; c.fillRect(0, 1150, W, H - 1150);
+    rr(c, 140, 520, 800, 640, 10, '#D9C2A0', INK, 7); c.fillStyle = '#9AA3AE'; c.beginPath(); c.moveTo(100, 540); c.lineTo(540, 360); c.lineTo(980, 540); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 7; c.stroke();
+    rr(c, 300, 430, 480, 100, 16, RED, INK, 6); txt(c, 'মুদি দোকান', 540, 482, { size: 56, col: '#FFFFFF' });
+    rr(c, 200, 640, 680, 300, 10, '#3B2A1E', INK, 6); for (let k = 0; k < 6; k++) rr(c, 230 + k * 105, 670, 80, 110, 8, ['#F4B400', '#E8473C', '#17A35B', '#2F7DE1', '#F08A24', '#9B6BD3'][k], INK, 4);
+    // the bowl being mixed, with ingredients popping in on the narration
+    const ING = [['🍚', 'মুড়ি'], ['🧅', 'পেঁয়াজ'], ['🌶️', 'মরিচ'], ['🍌', 'কলা']], span = (E(26) - C(26)) * 0.75;
+    c.save(); c.translate(540, 1300); c.fillStyle = '#C0C6CE'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.arc(0, -40, 230, 0.05, Math.PI - 0.05); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#F2D9A0'; c.beginPath(); c.ellipse(0, -36, 224, 40, 0, 0, 7); c.fill(); for (let k = 0; k < 30; k++) circ(c, -190 + hash(k, 1) * 380 + Math.sin(a * 8 + k) * 6, -40 + (hash(k, 2) - 0.5) * 50, 9, '#FFF1CF', '#D9B77A', 2); c.restore();
+    ING.forEach(([e, n], i) => { const ts = C(26) + 0.2 + i * span / 4, k = seg(t, ts, ts + 0.3), x = 220 + i * 215; if (k <= 0) return; const fall = seg(t, ts + 0.9, ts + 1.3); emoji(c, e, lerp(x, 540, fall), lerp(1500 - 120 * eBack(k), 1250, fall), 110 * (1 - fall * 0.5), 0, 1 - fall * 0.8); if (fall < 1) tag(c, n, x, 1680, k, '#FFFFFF', 0, 40); });
+    if (a > span + 0.6) { tag(c, '🎉 ঝালমুড়ি পার্টি!', W / 2, 300, seg(a, span + 0.6, span + 0.9), YEL, -0.05, 70); }
+    sleeper(c, 860, 1820, 0.4, t);
+    return;
+  }
+  if (t < C(29)) {
+    // Ullash's post — and still no khichuri
+    const a = t - C(27);
+    sky(c, '#FDE3C2', '#F7B78A');
+    phoneFrame(c, W / 2, 860, 760, 1300, (c) => {
+      c.fillStyle = '#FFFFFF'; c.fillRect(-380, -650, 760, 1300);
+      circ(c, -300, -560, 40, CH.ullash.skin); c.save(); c.translate(-300, -560); c.scale(0.45, 0.45); face(c, 'ullash', t, { mouth: 'grin' }); c.restore();
+      txt(c, 'ullash.clicks', -240, -572, { size: 36, align: 'left' }); txt(c, 'নদীর পাড়', -240, -536, { size: 28, col: '#777', align: 'left', w: 600 });
+      // the photo: four friends with jhalmuri (Noman asleep at the edge)
+      c.save(); c.beginPath(); c.rect(-380, -490, 760, 620); c.clip(); c.translate(-380, -490); c.scale(760 / W, 620 / 900); c.translate(0, -560);
+      riverbank(c, 0); ['jisan', 'ullash', 'fahim', 'rubel'].forEach((id, i) => person(c, id, 220 + i * 210, 1360, 0.75, 1.0, { mouth: 'grin', armR: 2.5, armL: 0.3, bob: false })); sleeper(c, 920, 1440, 0.5, 0, { snore: false }); c.restore();
+      const likes = Math.floor(seg(a, 0.4, 2.5) * 127); emoji(c, '❤️', -320, 190, 50); emoji(c, '💬', -240, 190, 46); txt(c, `${likes} লাইক`, -360, 260, { size: 36, align: 'left' });
+      txt(c, 'Best picnic ever 🍛', -360, 330, { size: 44, align: 'left' });
+      if (a > 1.2) txt(c, '(খিচুড়ি ছাড়া)', -360, 395, { size: 44, align: 'left', col: RED, sc: pop(t, C(27) + 1.2) });
+    });
+    if (a < 0.25) { c.save(); c.fillStyle = `rgba(255,255,255,${1 - a / 0.25})`; c.fillRect(0, 0, W, H); c.restore(); }
+    if (t > C(28)) {
+      const k = seg(t, C(28), C(28) + 0.4);
+      c.save(); c.fillStyle = `rgba(20,20,30,${0.75 * k})`; c.fillRect(0, 0, W, H); c.restore();
+      c.save(); c.globalAlpha = k; stove(c, W / 2, 1100, 1.3, { t }); c.setLineDash([20, 16]); c.strokeStyle = '#FFFFFF'; c.lineWidth = 8; c.beginPath(); c.ellipse(W / 2, 1000, 160, 60, 0, 0, 7); c.stroke(); c.restore();
+      txt(c, '🍛 ?', W / 2, 760, { size: 160, col: '#FFFFFF', a: k * (0.6 + 0.4 * Math.sin(t * 4)) });
+      txt(c, 'খিচুড়ির খবর নেই', W / 2, 1360, { size: 64, col: '#FFFFFF', a: k });
+    }
+    return;
+  }
+  // evening: Noman wakes → «খিচুড়ি হয়েছে?» → chanachur rain
+  riverbank(c, t, 1);
+  const a = t - C(29), wake = HIT[29];
+  const fr = ['jisan', 'ullash', 'fahim', 'rubel'];
+  if (t < wake) { sleeper(c, 560, 1420, 0.9, t); fr.forEach((id, i) => person(c, id, [140, 300, 820, 960][i], 1300, 0.55, t, { mouth: 'flat', eyes: 'open', flip: i > 1 })); }
+  else {
+    const throwT = C(30);
+    fr.forEach((id, i) => person(c, id, [140, 300, 820, 960][i], 1300, 0.55, t, { mouth: t > throwT ? 'grin' : 'flat', brow: t > throwT ? 0.7 : 0.4, flip: i > 1, armR: t > throwT ? 2.6 + Math.sin((t - throwT) * 10 + i) * 0.5 : 0.15, item: t > throwT ? 'chanachur' : null }));
+    person(c, 'noman', 560, 1420, 0.85, t, { eyes: 'wide', mouth: t < throwT ? 'o' : 'sad', talk: t < E(29) ? 0.7 : 0, armL: t > throwT ? 2.8 : 0.2, armR: t > throwT ? 2.8 : 0.2, tilt: Math.sin(t * 3) * 0.05 });
+    if (t < throwT) { impact(t, wake, { z: 0.2, shake: 24, flash: 0.8 }); speedLines(c, t, 0.8 * (1 - seg(t, wake + 1, wake + 1.5)), 'rgba(255,240,200,0.9)'); bubble(c, 560, 480, 640, 200, 'bl', '#FFFFFF'); txt(c, 'খিচুড়ি হয়েছে? 🍛', 560, 480, { size: 70, sc: pop(t, wake) }); }
+    else {
+      // chanachur flying at him from four sides
+      const b = t - throwT;
+      for (let k = 0; k < 90; k++) { const st = hash(k, 1) * 2.2; if (b < st) continue; const p = clamp((b - st) / 0.5); const src = k % 4, sx = [140, 300, 820, 960][src], ex = 560 + (hash(k, 2) - 0.5) * 200, ey = 1000 + (hash(k, 3) - 0.5) * 300; const x = lerp(sx, ex, p), y = lerp(1000, ey, p) - Math.sin(p * Math.PI) * 220; c.save(); c.translate(x, y); c.rotate(k + b * 10); c.fillStyle = ['#D9822B', '#E8B04A', '#A0522D', '#F4D03F'][k % 4]; c.fillRect(-8, -4, 16 + hash(k, 4) * 14, 8); c.restore(); }
+      impact(t, throwT, { z: 0.08, shake: 18, flash: 0.3 });
+      tag(c, '🥜 চানাচুর অ্যাটাক!', W / 2, 420, seg(b, 0.1, 0.4), YEL, -0.05, 64);
+    }
+  }
+}
+// ---------------------------------------------------------------- SCENE 6 · the lesson
+function sLesson(c, t) {
+  c.fillStyle = '#12141C'; c.fillRect(0, 0, W, H);
+  const g = c.createRadialGradient(W / 2, 760, 40, W / 2, 760, 900); g.addColorStop(0, 'rgba(255,230,160,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  sleeper(c, 860, 1820, 0.36, t);
+  if (t < C(32)) { const k = pop(t, C(31)); emoji(c, '💡', W / 2, 640, 220 * k); txt(c, 'শিক্ষা কী?', W / 2, 900, { size: 110, col: '#FFFFFF', sc: k }); return; }
+  // the equation card
+  const k = pop(t, C(32));
+  impact(t, C(32) + 0.05, { z: 0.08, shake: 16, flash: 0.35 });
+  const up = eIO(seg(t, C(33), C(33) + 0.5));
+  c.save(); c.translate(W / 2, lerp(780, 420, up)); c.scale(k * lerp(1, 0.72, up), k * lerp(1, 0.72, up));
+  rr(c, -460, -190, 920, 380, 34, '#1E2230', '#FFFFFF', 6);
+  txt(c, 'সবার দায়িত্ব', 0, -90, { size: 88, col: YEL }); txt(c, '=', 0, 0, { size: 80, col: '#FFFFFF' }); txt(c, 'কারোর দায়িত্ব না', 0, 92, { size: 88, col: '#FF7A6E' });
+  c.restore();
+  if (t > C(33)) {
+    const a = t - C(33);
+    txt(c, '"হয়ে যাবে"', W / 2, 900, { size: 120, col: YEL, sc: pop(t, C(33) + 0.2) });
+    const sk = seg(a, 0.8, 1.2); if (sk > 0) { c.save(); c.strokeStyle = RED; c.lineWidth = 18; c.lineCap = 'round'; c.beginPath(); c.moveTo(230, 920); c.lineTo(lerp(230, 850, sk), lerp(920, 880, sk)); c.stroke(); c.restore(); }
+    if (a > 1.0) tag(c, 'প্ল্যান না ❌', W / 2, 1040, seg(a, 1.0, 1.3), '#FFFFFF', 0.05, 50);
+  }
+  if (t > C(34)) {
+    const k2 = pop(t, C(34) + 0.2);
+    emoji(c, '⬇️', W / 2, 1160, 90 * k2);
+    c.save(); c.translate(W / 2, 1330); c.scale(k2, k2); rr(c, -440, -100, 880, 200, 40, GREEN, '#FFFFFF', 6); txt(c, 'আমি করব + ⏰ সময়', 0, 4, { size: 84, col: '#FFFFFF' }); c.restore();
+    if (t > C(34) + 1.2) txt(c, '✅ আসল প্ল্যান', W / 2, 1500, { size: 60, col: '#9BF0B8', sc: pop(t, C(34) + 1.2) });
+  }
+}
+// ---------------------------------------------------------------- SCENE 7 · Rubel changes three things
+function office(c, t) {
+  sky(c, '#EAF2FB', '#D3E2F2'); rr(c, 90, 220, 380, 300, 16, '#BFE6FF', '#8FA3B8', 10); c.strokeStyle = '#8FA3B8'; c.lineWidth = 8; c.beginPath(); c.moveTo(280, 220); c.lineTo(280, 520); c.moveTo(90, 370); c.lineTo(470, 370); c.stroke();
+  rr(c, 640, 260, 300, 200, 10, '#FFFFFF', '#8FA3B8', 6); txt(c, 'TEAM', 790, 360, { size: 50, col: '#8FA3B8' });
+  c.fillStyle = '#C49A6C'; c.fillRect(0, 1180, W, 40); c.fillStyle = '#A97E52'; c.fillRect(0, 1220, W, 30); c.fillStyle = '#DCE6F0'; c.fillRect(0, 1250, W, H - 1250);
+}
+function laptop(c, x, y, s, inner) { c.save(); c.translate(x, y); c.scale(s, s); rr(c, -260, -340, 520, 340, 20, '#2B2F38'); rr(c, -240, -320, 480, 300, 10, '#FFFFFF'); c.save(); c.beginPath(); c.rect(-240, -320, 480, 300); c.clip(); inner && inner(c); c.restore(); c.fillStyle = '#C9CED6'; c.beginPath(); c.moveTo(-300, 0); c.lineTo(300, 0); c.lineTo(330, 26); c.lineTo(-330, 26); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.restore(); }
+const RULES = [[36, '👤', '১. একজন মালিক'], [37, '❓', '২. কে? কবে?'], [38, '📅', '৩. আগের দিন চেক']];
+function sChange(c, t) {
+  if (t < C(40)) {
+    office(c, t);
+    person(c, 'rubel', 300, 1210, 0.7, t, { armR: t < C(39) ? 1.3 : 1.0, item: t < C(39) ? 'phone' : null, mouth: 'smile', talk: 0, flip: false });
+    laptop(c, 700, 1180, 0.9, (c) => {
+      if (t < C(39)) { txt(c, 'মিটিং নোট', 0, -270, { size: 34, col: '#555' }); for (let k = 0; k < 4; k++) rr(c, -200, -220 + k * 50, 300 + hash(k) * 80, 18, 9, '#E3E7ED'); return; }
+      // the list: কাজ | কে | কবে, then sent
+      const a = t - C(39); rr(c, -240, -320, 480, 54, 0, BLUE); txt(c, 'কাজ   |   কে   |   কবে', 0, -293, { size: 32, col: '#FFFFFF' });
+      [['রিপোর্ট', 'রুবেল', 'রবি'], ['ডিজাইন', 'সাদিয়া', 'সোম'], ['বাজেট', 'তানিম', 'মঙ্গল']].forEach((r, i) => { const k = seg(a, 0.3 + i * 0.5, 0.6 + i * 0.5); txt(c, r.join('   |   '), 0, -230 + i * 62, { size: 32, a: k }); });
+      if (a > 2.4) { const p = seg(a, 2.4, 3.2); rr(c, 80, -70, 140, 44, 22, GREEN); txt(c, 'পাঠাও ➤', 150, -48, { size: 26, col: '#FFFFFF' }); if (p > 0) emoji(c, '✈️', lerp(150, 400, p), lerp(-48, -400, p), 60); }
+    });
+    // the three rule cards
+    RULES.forEach(([cue, ic, label], i) => {
+      const k = seg(t, C(cue), C(cue) + 0.35), y = 300 + i * 190, act = t >= C(cue) && (i === 2 || t < C(RULES[i + 1]?.[0] ?? 999));
+      if (k <= 0) return;
+      c.save(); c.translate(W / 2 + (1 - eOut(k)) * 900, y); const s = act && t < C(39) ? 1.06 : 0.92; c.scale(s, s);
+      rr(c, -420, -78, 840, 156, 30, act && t < C(39) ? YEL : '#FFFFFF', INK, 6); emoji(c, ic, -340, 0, 80); txt(c, label, -270, 4, { size: 64, align: 'left' });
+      if (t > C(cue) + 0.6) { c.save(); c.translate(360, 0); const ck = pop(t, C(cue) + 0.6); c.scale(ck, ck); circ(c, 0, 0, 46, GREEN); c.strokeStyle = '#FFFFFF'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(-20, 2); c.lineTo(-5, 18); c.lineTo(22, -16); c.stroke(); c.restore(); }
+      c.restore();
+    });
+    if (t >= C(39)) tag(c, '📋 কাজ – কে – কবে', W / 2, 920, seg(t, C(39), C(39) + 0.35), YEL, -0.04, 58);
+    sleeper(c, 900, 1700, 0.4, t);
+    return;
+  }
+  if (t < C(42)) {
+    riverbank(c, t);
+    if (t < C(41)) {
+      // the next picnic: everyone's job written on the board
+      const a = t - C(40);
+      c.save(); c.translate(W / 2, 760); c.scale(pop(t, C(40)), pop(t, C(40))); rr(c, -440, -470, 880, 940, 30, '#C8955F', '#6B4226', 14); rr(c, -400, -430, 800, 860, 16, '#F6E7C8');
+      txt(c, 'পরের পিকনিক ✅', 0, -360, { size: 64 });
+      [['ফাহিম', 'চাল-ডাল-মুরগি', 'বুধ'], ['জিসান', 'হাঁড়ি + রান্না', 'বৃহঃ'], ['উল্লাস', 'ছবি 📸', 'শুক্র'], ['রুবেল', 'আগের দিন চেক', 'বৃহঃ'], ['নোমান', 'সবাইকে জাগানো ⏰', 'শুক্র']].forEach((r, i) => {
+        const y = -240 + i * 140, k = seg(a, 0.2 + i * 0.4, 0.45 + i * 0.4);
+        if (k <= 0) return; c.save(); c.globalAlpha = k; txt(c, r[0], -360, y, { size: 46, align: 'left', col: BLUE }); txt(c, r[1], -170, y, { size: 44, align: 'left' }); txt(c, r[2], 250, y, { size: 40, align: 'left', col: '#8E5A2B' });
+        circ(c, 340, y, 30, GREEN); c.strokeStyle = '#FFFFFF'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(326, y); c.lineTo(336, y + 12); c.lineTo(356, y - 12); c.stroke(); c.restore();
+      });
+      c.restore();
+      sleeper(c, 860, 1560, 0.42, t);
+      return;
+    }
+    // Noman with the alarm clock — awake, for once
+    const a = t - C(41);
+    alarmClock(c, 820, 560, 1.5, t, true);
+    person(c, 'noman', 560, 1500, 0.95, t, { eyes: 'wide', mouth: 'grin', item: 'alarm', armR: 2.6, armL: 0.6 });
+    ['jisan', 'ullash', 'fahim', 'rubel'].forEach((id, i) => person(c, id, [120, 260, 860, 990][i], 1380, 0.45, t, { eyes: 'wide', mouth: 'o', jump: Math.abs(Math.sin(a * 6 + i)) * 40 * (1 - seg(a, 1.5, 2.5)), flip: i > 1 }));
+    tag(c, '⏰ নোমানের দায়িত্ব: সবাইকে জাগানো', W / 2, 330, seg(a, 0.2, 0.5), '#FFFFFF', -0.03, 50);
+    return;
+  }
+  // the khichuri, finally
+  riverbank(c, t);
+  const a = t - C(42);
+  const g = c.createRadialGradient(W / 2, 1100, 40, W / 2, 1100, 700); g.addColorStop(0, `rgba(255,210,90,${0.55 * seg(a, 0, 0.6)})`); g.addColorStop(1, 'rgba(255,210,90,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  stove(c, W / 2, 1300, 1.6, { t, fire: 0.6, pot: 1, steam: 1 });
+  ORDER.forEach((id, i) => person(c, id, [110, 280, 800, 960, 540][i], [1420, 1380, 1380, 1420, 1720][i], 0.5, t, { mouth: 'grin', armL: 2.6, armR: 2.6, jump: Math.abs(Math.sin(a * 5 + i)) * 30, flip: i > 1, eyes: id === 'noman' ? 'wide' : 'open' }));
+  impact(t, C(42) + 0.6, { z: 0.06, shake: 8, flash: 0.3 });
+  tag(c, '🍛 খিচুড়ি রেডি!', W / 2, 420, seg(a, 0.5, 0.8), YEL, -0.05, 76);
+  for (let k = 0; k < 60; k++) { const p = (a * 0.7 + hash(k, 1)) % 1; if (a < 0.5) break; c.save(); c.translate(hash(k, 2) * W, -40 + p * 1300); c.rotate(p * 9 + k); c.fillStyle = [YEL, RED, GREEN, BLUE, '#FFFFFF'][k % 5]; c.fillRect(-9, -5, 18, 10); c.restore(); }
+}
+// ---------------------------------------------------------------- SCENE 8 · CTA
+function sCTA(c, t) {
+  riverbank(c, t, 1);
+  const a = t - C(43);
+  stove(c, W / 2, 1240, 1.0, { t, fire: 0.3, pot: 1, steam: 0.6 });
+  [['jisan', 170, 1350], ['ullash', 360, 1420], ['fahim', 720, 1420], ['rubel', 910, 1350]].forEach(([id, x, y], i) => person(c, id, x, y, 0.52, t, { item: 'plate', armR: 1.3, mouth: 'grin', talk: 0.3, flip: x > W / 2 }));
+  // Noman, plate in hand, nods off (again)
+  const nod = seg(a, 0.6, 1.6);
+  if (nod < 1) person(c, 'noman', 540, 1640, 0.56, t, { item: 'plate', armR: 1.2, eyes: nod > 0.3 ? 'closed' : 'open', tilt: nod * 0.6, rot: nod * 0.25 });
+  else sleeper(c, 560, 1660, 0.55, t);
+  const k = seg(a, 0.3, 0.7);
+  c.save(); c.translate(W / 2, 470); c.scale(eBack(k), eBack(k)); rr(c, -470, -190, 940, 380, 40, '#FFFFFF', INK, 8);
+  txt(c, 'তোমার গ্রুপের নোমান কে? 😴', 0, -80, { size: 60 });
+  txt(c, 'কমেন্টে ট্যাগ করো 👇', 0, 60, { size: 76, col: RED });
+  c.restore();
+  emoji(c, '👇', W / 2, 760 + Math.abs(Math.sin(a * 6)) * 40, 110, 0, k);
+}
+
+// ---------------------------------------------------------------- captions (bold white, black outline, «হয়ে যাবে» in yellow)
+function caption(c, t) {
+  const cue = CUES.find((q) => !q.silent && t >= q.t0 && t < q.t1 + 0.12); if (!cue) return;
+  const k = seg(t, cue.t0, cue.t0 + 0.18);
+  c.save(); c.font = '800 62px Anek'; const words = cue.text.split(' ');
+  // mark «হয়ে যাবে» (two words) yellow
+  const col = words.map(() => '#FFFFFF'); for (let i = 0; i < words.length - 1; i++) if (words[i].replace(/["“”]/g, '') === 'হয়ে' && words[i + 1].replace(/["“”,।]/g, '').startsWith('যাবে')) { col[i] = YEL; col[i + 1] = YEL; }
+  const lines = []; let cur = [], wsum = 0; const sp = c.measureText(' ').width;
+  words.forEach((w, i) => { const ww = c.measureText(w).width; if (cur.length && wsum + sp + ww > 920) { lines.push(cur); cur = []; wsum = 0; } cur.push([w, ww, col[i]]); wsum += (cur.length > 1 ? sp : 0) + ww; });
+  if (cur.length) lines.push(cur);
+  const y0 = 1700 - (lines.length - 1) * 40;
+  c.translate(W / 2, y0); const s = lerp(0.85, 1, eBack(k)); c.scale(s, s); c.globalAlpha = clamp(k * 2);
+  lines.forEach((ln, li) => { const tw = ln.reduce((q, [, ww]) => q + ww, 0) + sp * (ln.length - 1); let x = -tw / 2; for (const [w, ww, cc] of ln) { c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = '#000000'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.strokeText(w, x, li * 80); c.fillStyle = cc; c.fillText(w, x, li * 80); x += ww + sp; } });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the film
+const SCENES = [[1, sHook], [3, sChat], [12, sBags], [19, sArgue], [25, sWalk], [31, sLesson], [35, sChange], [43, sCTA]];
+window.renderAt = (t) => {
+  CAM = { z: 1, x: W / 2, y: H / 2, shake: 0, flash: 0 };
+  let k = 0; for (let i = 0; i < SCENES.length; i++) if (t >= (i === 0 ? 0 : C(SCENES[i][0]) - 0.15)) k = i;
+  // draw the scene into an offscreen pass so the camera (zoom/shake) can wrap it
+  const sc = SCENES[k][1];
+  X.save(); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  // first pass decides the camera (impact() calls register during drawing): draw to the buffer, then composite
+  BX.save(); BX.clearRect(0, 0, W, H); sc(BX, t); BX.restore();
+  const sx = (hash(Math.floor(t * 30), 1) - 0.5) * 2 * CAM.shake, sy = (hash(Math.floor(t * 30), 2) - 0.5) * 2 * CAM.shake;
+  X.translate(W / 2 + sx, H / 2 + sy); X.scale(CAM.z, CAM.z); X.translate(-W / 2, -H / 2); X.drawImage(BUF, 0, 0);
+  X.restore();
+  if (CAM.flash > 0) { X.fillStyle = `rgba(255,255,255,${CAM.flash})`; X.fillRect(0, 0, W, H); }
+  // scene-change wipe: a quick white flash
+  const st = k === 0 ? -9 : C(SCENES[k][0]) - 0.15, w = t - st; if (w >= 0 && w < 0.3) { X.fillStyle = `rgba(255,255,255,${0.7 * (1 - w / 0.3)})`; X.fillRect(0, 0, W, H); }
+  caption(X, t);
+  // fade in / out
+  if (t < 0.3) { X.fillStyle = `rgba(0,0,0,${1 - t / 0.3})`; X.fillRect(0, 0, W, H); }
+  if (t > DUR - 0.6) { X.fillStyle = `rgba(0,0,0,${seg(t, DUR - 0.6, DUR)})`; X.fillRect(0, 0, W, H); }
+};
+const BUF = document.createElement('canvas'); BUF.width = W; BUF.height = H; const BX = BUF.getContext('2d');
+window.__ready = true;
+</script></body></html>
