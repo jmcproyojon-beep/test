@@ -22,7 +22,7 @@ await document.fonts.ready;
 // ---------------------------------------------------------------- media (images + pre-extracted clip frames)
 const IMG = {};
 const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-for (const [k, f] of Object.entries(MAN.images || {})) IMG[k] = await loadImg('assets/media/' + f);
+for (const [k, f] of Object.entries(MAN.images || {})) IMG[k] = await loadImg('assets/' + f);
 const FR = {};                                   // clip frame cache: key/index → Image
 async function clipFrame(key, t) {                // a looping clip, t seconds into it
   const c = MAN.clips?.[key]; if (!c) return null;
@@ -41,7 +41,7 @@ const pop = (t, t0, d = 0.4) => eBack(seg(t, t0, t0 + d));
 function rr(c, x, y, w, h, r, fill, stroke, lw = 4) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
 function txt(c, s, x, y, { size = 60, w = 800, col = CREAM, align = 'center', a = 1, stroke, sw = 10, rot = 0, sc = 1, shadow = 0, font = 'Anek' } = {}) {
   if (a <= 0 || sc <= 0) return;
-  c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.font = `${w} ${size}px ${font}, "Noto Color Emoji"`; c.textAlign = align; c.textBaseline = 'middle';
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.font = `${w} ${size}px ${font}, "Liberation Sans", "Noto Color Emoji"`; c.textAlign = align; c.textBaseline = 'middle';
   if (shadow) { c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = shadow; c.shadowOffsetY = shadow / 3; }
   if (stroke) { c.lineJoin = 'round'; c.lineWidth = sw; c.strokeStyle = stroke; c.strokeText(s, 0, 0); }
   c.fillStyle = col; c.fillText(s, 0, 0); c.restore();
@@ -71,12 +71,12 @@ function print(c, img, cx, cy, w, h, k, { rot = 0, kb = 0, o = {}, label = null,
 function zari(c, x, y, w, t, a = 1) { if (a <= 0) return; c.save(); c.globalAlpha *= a; const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(231,196,106,0)'); g.addColorStop(0.5, GOLD); g.addColorStop(1, 'rgba(231,196,106,0)'); c.strokeStyle = g; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke(); for (let k = 0; k < 9; k++) { const px = x + w * (k + 0.5) / 9; c.fillStyle = GOLD; c.beginPath(); c.moveTo(px, y - 9); c.lineTo(px + 7, y); c.lineTo(px, y + 9); c.lineTo(px - 7, y); c.fill(); } const sx = x + ((t * 300) % (w + 200)) - 100; const sg = c.createRadialGradient(sx, y, 0, sx, y, 60); sg.addColorStop(0, 'rgba(255,255,255,0.9)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 60, y - 60, 120, 120); c.restore(); }
 function sparkle(c, x, y, s, t, a = 1) { const p = 0.5 + 0.5 * Math.sin(t * 6 + x); c.save(); c.globalAlpha *= a * p; c.translate(x, y); c.rotate(t * 0.8); c.fillStyle = '#FFFFFF'; c.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? s * 0.18 : s; c.lineTo(Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r); } c.fill(); c.restore(); }
 // headline block: kicker + big title, centred
-function title(c, kicker, big, y, t, t0, { col = CREAM, bcol = GOLD, size = 96 } = {}) {
+function title(c, kicker, big, y, t, t0, { col = CREAM, bcol = GOLD, size = 96, font = 'Anek', kfont = 'Anek' } = {}) {
   const k = seg(t, t0, t0 + 0.45); if (k <= 0) return;
-  if (kicker) txt(c, kicker, W / 2, y - size * 0.85, { size: 40, col: bcol, a: k, w: 700 });
-  txt(c, big, W / 2, y + (1 - eOut(k)) * 40, { size, col, a: k, shadow: 24 });
+  if (kicker) txt(c, kicker, W / 2, y - size * 0.85, { size: 40, col: bcol, a: k, w: 700, font: kfont });
+  txt(c, big, W / 2, y + (1 - eOut(k)) * 40, { size, col, a: k, shadow: 24, font });
 }
-function chip(c, s, x, y, k, { fill = GOLD, col = INK, size = 46, rot = 0 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Noto Color Emoji"`; const w = c.measureText(s).width + 56; rr(c, -w / 2, -size * 0.8, w, size * 1.6, size * 0.8, fill); txt(c, s, 0, 2, { size, col }); c.restore(); }
+function chip(c, s, x, y, k, { fill = GOLD, col = INK, size = 46, rot = 0 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Liberation Sans", "Noto Color Emoji"`; const w = c.measureText(s).width + 56; rr(c, -w / 2, -size * 0.8, w, size * 1.6, size * 0.8, fill); txt(c, s, 0, 2, { size, col }); c.restore(); }
 function flashFx(c, t, t0, a = 0.85) { const d = t - t0; if (d < 0 || d > 0.4) return; c.fillStyle = `rgba(255,255,255,${a * (1 - d / 0.4)})`; c.fillRect(0, 0, W, H); }
 let SHAKE = 0;
 function impact(t, t0, s = 18) { const d = t - t0; if (d >= 0 && d < 0.6) SHAKE = Math.max(SHAKE, s * Math.exp(-d * 7)); }
@@ -108,6 +108,21 @@ function gem(c, x, y, r, col, t, k, pearl = false) {
   c.shadowColor = 'transparent'; c.strokeStyle = GOLD; c.lineWidth = 6; c.beginPath(); c.arc(0, -r * 1.35, r * 0.25, 0, 7); c.stroke();
   c.restore(); sparkle(c, x + r * 0.6, y - r * 0.6, 24, t, k);
 }
+// screen position of image pixel (px, py) under the same cover() transform
+function coverXY(img, x, y, w, h, k, { z0 = 1.05, z1 = 1.18, fx0 = 0.5, fy0 = 0.5, fx1 = 0.5, fy1 = 0.5 } = {}, px, py) {
+  const iw = img.naturalWidth, ih = img.naturalHeight, z = lerp(z0, z1, k), s = Math.max(w / iw, h / ih) * z, fx = lerp(fx0, fx1, k), fy = lerp(fy0, fy1, k), dw = iw * s, dh = ih * s;
+  const ox = clamp(x + w / 2 - fx * dw, x + w - dw, x), oy = clamp(y + h / 2 - fy * dh, y + h - dh, y); return [ox + px * s, oy + py * s];
+}
+function ring(c, x, y, r, k, col = GOLD) { if (k <= 0) return; c.save(); c.strokeStyle = col; c.lineWidth = 8; c.shadowColor = col; c.shadowBlur = 20; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); c.restore(); }
+// the client's landscape event footage as a news panel: blurred fill behind, the 16:9 frame sharp in the middle
+async function panelClip(c, key, t, t0, { y = 820, off = 0, tag = '' } = {}) {
+  const f = await clipFrame(key, Math.max(0, t - t0) + off); if (!f) return;
+  c.save(); c.filter = 'blur(28px) brightness(0.45)'; cover(c, f, -60, -60, W + 120, H + 120, 0, { z0: 1, z1: 1 }); c.restore();
+  const pw = 1040, ph = pw * 9 / 16, k = seg(t, t0, t0 + 0.4);
+  c.save(); c.translate(W / 2, y); c.scale(lerp(0.92, 1, eOut(k)), lerp(0.92, 1, eOut(k))); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 40; rr(c, -pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16, 10, GOLD); c.shadowColor = 'transparent';
+  cover(c, f, -pw / 2, -ph / 2, pw, ph, 0, { z0: 1, z1: 1 }); c.restore();
+  if (tag) chip(c, tag, 220, y - ph / 2 - 40, k, { fill: RED, col: '#FFFFFF', size: 34 });
+}
 // ---------------------------------------------------------------- SCENE 1 · hook: the lost earring
 async function s1(c, t) {
   if (t < C(2)) { await bgClip(c, 'earring', t, 0, 0.25, { z0: 1.05, z1: 1.3, fy0: 0.5, fy1: 0.45 });
@@ -116,12 +131,11 @@ async function s1(c, t) {
     c.save(); c.fillStyle = `rgba(5,7,13,${0.7 * seg(t, C(2) + 0.3, C(2) + 1.0)})`; c.fillRect(W / 2, 0, W / 2, H); c.restore();
     txt(c, '?', W * 0.75, H * 0.46, { size: 320, col: GOLD, a: seg(t, C(2) + 0.6, C(2) + 1.0), shadow: 30 });
     txt(c, 'বাকিটা ফেলতেও পারছেন না?', W / 2, 360, { size: 64, a: seg(t, C(2) + 0.1, C(2) + 0.5), shadow: 20 }); return; }
-  await bgClip(c, 'sequin', t, C(3), 0.55);
-  const k = seg(t, C(3), E(4) + 0.5);
-  personCard(c, 'nita1', W / 2, 920, 600, 880, seg(t, C(3) + 0.2, C(3) + 0.7), { rot: -0.03, kb: k, o: { z0: 1.0, z1: 1.12, fy0: 0.3, fy1: 0.25 }, label: 'নিতা আম্বানি' });
-  const g = seg(t, C(3) + 1.6, C(3) + 2.1);
-  gem(c, 190, 760, 80, EMER, t, g); gem(c, 890, 760, 80, PEARL, t, g, true);
-  txt(c, 'পান্না', 190, 890, { size: 44, col: GOLD, a: g, stroke: INK, sw: 8 }); txt(c, 'মুক্তা', 890, 890, { size: 44, col: GOLD, a: g, stroke: INK, sw: 8 });
+  const P = IMG.pair_walk, k = eIO(seg(t, C(3), C(3) + 2.2)), O = { z0: 1.0, z1: 2.5, fx0: 0.5, fy0: 0.45, fx1: 0.27, fy1: 0.2 };
+  bg(c, P, k, O, 0.15);
+  if (k >= 1) { const g = seg(t, C(3) + 2.2, C(3) + 2.8); const [ex, ey] = coverXY(P, 0, 0, W, H, 1, O, 345, 345), [px, py] = coverXY(P, 0, 0, W, H, 1, O, 490, 370);
+    ring(c, ex, ey, 95, g, EMER); ring(c, px, py, 85, seg(t, C(3) + 2.6, C(3) + 3.2), PEARL);
+    chip(c, 'পান্না', ex - 40, ey + 170, g, { fill: EMER, col: '#FFFFFF', size: 44 }); chip(c, 'মুক্তা + হীরা', px + 40, py + 170, seg(t, C(3) + 2.6, C(3) + 3.0), { fill: PEARL, col: INK, size: 40 }); }
   title(c, 'তাহলে সুখবর!', 'দুই কানে দুই দুল?!', 300, t, C(3) + 0.3, { size: 92 });
   if (t > C(4)) { chip(c, 'প্রমাণ: নিতা আম্বানি 👉', W / 2, 1460, seg(t, C(4) + 0.3, C(4) + 0.7), { fill: RED, col: '#FFFFFF', size: 54, rot: -0.03 }); impact(t, C(4) + 0.3, 12); }
 }
@@ -129,58 +143,58 @@ async function s1(c, t) {
 async function s2(c, t) {
   if (t < C(6)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); const k = seg(t, C(5), C(6)); zari(c, 140, 960, 800, t, k); txt(c, 'মজা বাদ দিই।', W / 2, 860, { size: 90, a: k, col: GOLD }); txt(c, 'এবার আসল লুক 👀', W / 2, 1060, { size: 56, a: seg(t, C(5) + 0.3, C(5) + 0.6) }); return; }
   if (t < C(7)) {                                  // the earrings: emerald | basra pearl + diamonds
-    await bgClip(c, 'sequin', t, C(6), 0.6, { off: 3 });
-    c.fillStyle = 'rgba(30,158,106,0.18)'; c.fillRect(0, 0, W / 2, H); c.fillStyle = 'rgba(242,237,228,0.12)'; c.fillRect(W / 2, 0, W / 2, H); c.fillStyle = GOLD; c.fillRect(W / 2 - 3, 0, 6, H);
-    gem(c, W * 0.25, 860, 150, EMER, t, seg(t, C(6) + 0.2, C(6) + 0.7));
-    gem(c, W * 0.75, 820, 120, PEARL, t, seg(t, C(6) + 1.4, C(6) + 1.9), true); for (let i = 0; i < 5; i++) sparkle(c, W * 0.75 + Math.cos(i * 1.26) * 200, 820 + Math.sin(i * 1.26) * 200, 34, t + i, seg(t, C(6) + 1.6, C(6) + 2.0));
+    const P = IMG.pair_walk, k = seg(t, C(6), C(7));
+    cover(c, P, 0, 0, W / 2 - 3, H, k, { z0: 4.6, z1: 5.0, fx0: 0.222, fy0: 0.17, fx1: 0.222, fy1: 0.17 });
+    cover(c, P, W / 2 + 3, 0, W / 2 - 3, H, k, { z0: 4.6, z1: 5.0, fx0: 0.318, fy0: 0.185, fx1: 0.318, fy1: 0.185, a: seg(t, C(6) + 1.2, C(6) + 1.6) });
+    c.fillStyle = GOLD; c.fillRect(W / 2 - 3, 0, 6, H); c.fillStyle = 'rgba(5,7,13,0.25)'; c.fillRect(0, 0, W, 520);
+    for (let i = 0; i < 5; i++) sparkle(c, W * 0.75 + Math.cos(i * 1.26) * 200, 860 + Math.sin(i * 1.26) * 200, 30, t + i, seg(t, C(6) + 1.6, C(6) + 2.0));
     chip(c, 'এক কানে: পান্না', W * 0.25, 1180, seg(t, C(6) + 0.3, C(6) + 0.6), { fill: EMER, col: '#FFFFFF', size: 42 });
     chip(c, 'বসরা মুক্তা + হীরা', W * 0.75, 1180, seg(t, C(6) + 1.6, C(6) + 1.9), { fill: PEARL, col: INK, size: 40 });
     title(c, 'নিতার দুল', 'দুই কানে দুই রকম', 380, t, C(6) + 0.1, { size: 80 }); return;
   }
   if (t < C(8)) {                                  // Banarasi zari: real hand embroidery footage
-    await bgClip(c, 'embroid', t, C(7), 0.35, { z0: 1.05, z1: 1.25 });
+    bg(c, IMG.pair_walk, seg(t, C(7), C(8)), { z0: 2.4, z1: 2.9, fx0: 0.2, fy0: 0.42, fx1: 0.25, fy1: 0.5 }, 0.3);
     zari(c, 100, 640, 880, t); title(c, 'পোশাক: অমিত আগরওয়াল', 'পুরোনো বেনারসির জরি', 520, t, C(7) + 0.2, { size: 80 });
     chip(c, 'সোনালি + রুপালি ✨', W / 2, 1300, seg(t, C(7) + 1.5, C(7) + 1.9), { size: 50 }); return;
   }
   if (t < C(9)) {                                  // Jolie + Chanderi: handloom footage behind her card
-    await bgClip(c, 'loom', t, C(8), 0.5);
-    personCard(c, 'jolie1', W / 2, 820, 560, 820, seg(t, C(8) + 0.1, C(8) + 0.6), { rot: 0.03, kb: seg(t, C(8), C(9)), o: { z0: 1.45, z1: 1.6, fy0: 0.2, fy1: 0.17 }, label: 'অ্যাঞ্জেলিনা জোলি', tone: '#4A2B3F' });
+    await bgClip(c, 'uA_full', t, C(8), 0.2, { z0: 1.0, z1: 1.08 });
+    chip(c, 'অ্যাঞ্জেলিনা জোলি', W / 2, 330, seg(t, C(8) + 0.2, C(8) + 0.6), { size: 52 });
     chip(c, 'অনামিকা খান্না · হাতে বোনা চান্দেরি সিল্ক', W / 2, 1420, seg(t, C(8) + 1.4, C(8) + 1.8), { fill: CREAM, size: 36 }); return;
   }
   if (t < C(10)) {                                 // five-carat tikli
-    await bgClip(c, 'sequin', t, C(9), 0.45, { z0: 1.2, z1: 1.6, off: 6 });
-    const p = pop(t, C(9) + 0.3); txt(c, '💎 ৫ ক্যারেট', W / 2, 860, { size: 130, col: '#FFFFFF', sc: p, shadow: 30 }); txt(c, 'শুধু টিকলিতেই!', W / 2, 1020, { size: 64, col: GOLD, a: seg(t, C(9) + 0.6, C(9) + 0.9) });
+    await bgClip(c, 'uA_face', t, C(9), 0.15, { z0: 1.15, z1: 1.5, fy0: 0.3, fy1: 0.22, off: 1.5 });
+    ring(c, W / 2 + 10, 330, 70, seg(t, C(9) + 0.2, C(9) + 0.7), '#FFFFFF');
+    const p = pop(t, C(9) + 0.3); txt(c, '💎 ৫ ক্যারেট', W / 2, 1180, { size: 120, col: '#FFFFFF', sc: p, shadow: 30, stroke: INK, sw: 10 }); txt(c, 'শুধু টিকলিতেই!', W / 2, 1320, { size: 64, col: GOLD, a: seg(t, C(9) + 0.6, C(9) + 0.9), stroke: INK, sw: 8 });
     for (let i = 0; i < 10; i++) sparkle(c, 100 + hash(i, 5) * 880, 500 + hash(i, 6) * 900, 40, t * 1.3 + i); impact(t, C(9) + 0.3, 10); return;
   }
   // one stylist for both
-  await bgClip(c, 'sequin', t, C(10), 0.7, { off: 8 }); const k = seg(t, C(10), E(10) + 1);
-  personCard(c, 'nita1', 270, 760, 380, 560, 1, { rot: -0.06, kb: k, o: { fy0: 0.25, fy1: 0.25 }, label: 'নিতা' });
-  personCard(c, 'jolie1', 810, 760, 380, 560, 1, { rot: 0.06, kb: k, o: { z0: 1.45, z1: 1.5, fy0: 0.19, fy1: 0.19 }, label: 'জোলি', tone: '#4A2B3F' });
-  const a = seg(t, C(10) + 1.2, C(10) + 1.8);
-  if (a > 0) { c.save(); c.strokeStyle = GOLD; c.lineWidth = 8; c.setLineDash([20, 12]); c.beginPath(); c.moveTo(300, 1120); c.lineTo(lerp(300, W / 2, a), lerp(1120, 1300, a)); c.moveTo(780, 1120); c.lineTo(lerp(780, W / 2, a), lerp(1120, 1300, a)); c.stroke(); c.restore(); }
+  bg(c, IMG.pair_backdrop, seg(t, C(10), E(10) + 1), { z0: 1.0, z1: 1.08, fy0: 0.45, fy1: 0.4 }, 0.3);
+  chip(c, 'নিতা', 330, 560, seg(t, C(10) + 0.5, C(10) + 0.9), { size: 44 }); chip(c, 'জোলি', 700, 560, seg(t, C(10) + 0.7, C(10) + 1.1), { size: 44 });
   chip(c, '✂️ একই স্টাইলিস্ট', W / 2, 1360, seg(t, C(10) + 1.7, C(10) + 2.1), { size: 50 });
   txt(c, 'আনাইতা শ্রফ আদাজানিয়া', W / 2, 1470, { size: 54, a: seg(t, C(10) + 2.3, C(10) + 2.7), stroke: INK, sw: 8 });
   title(c, 'মজার ব্যাপার', 'দুজনের পেছনে একজন', 300, t, C(10) + 0.2, { size: 78 });
 }
 // ---------------------------------------------------------------- SCENE 3 · the event
 async function s3(c, t) {
-  await bgClip(c, 'mumbai', t, C(11), 0.45, { len: 18, z0: 1.0, z1: 1.15 });
-  const f = seg(t, C(11), C(11) + 0.5); c.save(); c.globalAlpha = f; c.strokeStyle = RED; c.lineWidth = 34; c.strokeRect(40, 40, W - 80, H - 80); c.restore();
-  if (t < C(12)) { title(c, 'অনুষ্ঠান', 'TIME100 Next India Gala', 420, t, C(11) + 0.2, { size: 74 }); chip(c, '📅 ১২ ডিসেম্বর · মুম্বাই', W / 2, 640, seg(t, C(11) + 2.4, C(11) + 2.8), { size: 52 }); if (IMG.jwc2) print(c, IMG.jwc2, W / 2, 1060, 760, 520, seg(t, C(11) + 1.0, C(11) + 1.5), { rot: -0.02, label: 'Jio World Centre, মুম্বাই' }); return; }
-  if (t < C(13)) { title(c, 'TIME-এর এই আয়োজনের বড় সহযোগী', 'Reliance', 820, t, C(12) + 0.2, { size: 140, col: GOLD }); txt(c, '(আম্বানিদের)', W / 2, 980, { size: 48, a: seg(t, C(12) + 0.8, C(12) + 1.2) }); return; }
+  if (t < C(12)) { await panelClip(c, 'uB_pose', t, C(11), { y: 900 }); title(c, 'অনুষ্ঠান', 'TIME100 Next India Gala', 380, t, C(11) + 0.2, { size: 66 }); chip(c, '📅 ১২ ডিসেম্বর · মুম্বাই', W / 2, 1320, seg(t, C(11) + 2.4, C(11) + 2.8), { size: 52 }); return; }
+  if (t < C(13)) { bg(c, IMG.pair_backdrop, seg(t, C(12), C(13)), { z0: 2.2, z1: 2.5, fx0: 0.88, fy0: 0.42, fx1: 0.88, fy1: 0.52 }, 0.35); title(c, 'TIME-এর এই আয়োজনের বড় সহযোগী', 'Reliance', 1250, t, C(12) + 0.2, { size: 140, col: GOLD }); txt(c, '(আম্বানিদের)', W / 2, 1400, { size: 48, a: seg(t, C(12) + 0.8, C(12) + 1.2), stroke: INK, sw: 8 }); return; }
+  await bgClip(c, 'mumbai', t, C(13), 0.45, { len: 10, z0: 1.0, z1: 1.15 });
+  const f = seg(t, C(13), C(13) + 0.5); c.save(); c.globalAlpha = f; c.strokeStyle = RED; c.lineWidth = 34; c.strokeRect(40, 40, W - 80, H - 80); c.restore();
   if (t < C(14)) {                                 // 100 rising stars
     c.fillStyle = 'rgba(5,7,13,0.55)'; c.fillRect(0, 0, W, H);
     const n = Math.floor(seg(t, C(13) + 0.3, E(13)) * 100);
     for (let i = 0; i < 100; i++) { const x = 150 + (i % 10) * 87, y = 620 + Math.floor(i / 10) * 74; c.save(); c.globalAlpha = i < n ? 1 : 0.18; sparkle(c, x, y, i < n ? 22 : 12, t + i * 0.3); c.restore(); }
     txt(c, String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]), W / 2, 420, { size: 170, col: GOLD, shadow: 30 }); txt(c, 'উদীয়মান মুখ → বিশ্বের সামনে', W / 2, 1420, { size: 54, a: seg(t, C(13) + 1, C(13) + 1.4) }); return;
   }
-  title(c, 'TIME100 Next', 'প্রথম আঞ্চলিক সংস্করণ', 820, t, C(14) + 0.2, { size: 86 });
-  chip(c, '🇮🇳 ইন্ডিয়া এডিশন · #১', W / 2, 1060, seg(t, C(14) + 1.2, C(14) + 1.6), { fill: RED, col: '#FFFFFF', size: 50, rot: -0.04 }); impact(t, C(14) + 1.2, 10);
+  await panelClip(c, 'uB_close', t, C(14), { y: 1000 });
+  title(c, 'TIME100 Next', 'প্রথম আঞ্চলিক সংস্করণ', 420, t, C(14) + 0.2, { size: 86 });
+  chip(c, '🇮🇳 ইন্ডিয়া এডিশন · #১', W / 2, 1420, seg(t, C(14) + 1.2, C(14) + 1.6), { fill: RED, col: '#FFFFFF', size: 50, rot: -0.04 }); impact(t, C(14) + 1.2, 10);
 }
 // ---------------------------------------------------------------- SCENE 4 · the big question
 async function s4(c, t) {
   c.fillStyle = INK; c.fillRect(0, 0, W, H);
-  if (t < C(16)) { await bgClip(c, 'ovation', t, C(15), 0.75); txt(c, 'কিন্তু…', W / 2, 820, { size: 120, col: GOLD, a: seg(t, C(15), C(15) + 0.4) }); txt(c, 'একটা প্রশ্ন 🤔', W / 2, 1000, { size: 80, a: seg(t, C(15) + 0.9, C(15) + 1.3) }); return; }
+  if (t < C(16)) { bg(c, IMG.pair_walk, seg(t, C(15), C(16)), { z0: 1.0, z1: 1.1 }, 0.6); txt(c, 'কিন্তু…', W / 2, 820, { size: 120, col: GOLD, a: seg(t, C(15), C(15) + 0.4) }); txt(c, 'একটা প্রশ্ন 🤔', W / 2, 1000, { size: 80, a: seg(t, C(15) + 0.9, C(15) + 1.3) }); return; }
   // split: money footage (left) ⇄ the stage (right)
   const a = eOut(seg(t, C(16), C(16) + 0.5)), b = eOut(seg(t, C(17), C(17) + 0.5));
   const fm = await clipFrame('money', t - C(16)), fs = await clipFrame('ovation', t - C(16) + 3);
@@ -214,8 +228,8 @@ async function s5(c, t) {
 // ---------------------------------------------------------------- SCENE 6 · the two-way deal
 async function s6(c, t) {
   if (t < C(25)) {                                 // big events: the star walks in, cameras flash
-    await bgClip(c, 'carpet', t, C(23), 0.4, { z0: 1.1, z1: 1.3 });
-    for (let i = 0; i < 4; i++) flashFx(c, t, C(23) + 0.4 + i * 0.9 + hash(i) * 0.3, 0.45);
+    await panelClip(c, 'uB_talk', t, C(23), { y: 900 });
+    for (let i = 0; i < 4; i++) flashFx(c, t, C(23) + 0.4 + i * 0.9 + hash(i) * 0.3, 0.3);
     title(c, 'বড় ব্যবসায়ীরা ডাকেন', 'অভিনেতা · খেলোয়াড় · শিল্পী', 380, t, C(23) + 0.2, { size: 72 });
     if (t > C(24)) chip(c, 'টাকার অভাবে না ❌', W / 2, 1300, pop(t, C(24)), { fill: RED, col: '#FFFFFF', size: 60 }); return;
   }
@@ -244,11 +258,10 @@ async function s6(c, t) {
   title(c, '', 'তবু শিরোনামে কে?', 330, t, C(30) + 0.2, { size: 84 });
 }
 // ---------------------------------------------------------------- SCENE 7 · Jolie's India trip (route of real places)
-const STOPS = [[34, 'বারানসি · তাঁতিদের সঙ্গে', 'loom2', 0], [35, 'গঙ্গা আরতি 🪔', 'aarti', 0], [36, 'Swadesh · হস্তশিল্প', 'embroid', 4], [37, 'মণি ভবন · গান্ধী স্মৃতি', 'loom', 3], [38, 'রেড কার্পেট · ভারতীয় ডিজাইনার', 'carpet', 2]];
+const STOPS = [[34, 'বারানসি · তাঁতিদের সঙ্গে', 'loom2', 0], [35, 'গঙ্গা আরতি 🪔', 'aarti', 0], [36, 'Swadesh · হস্তশিল্প', 'embroid', 4], [37, 'মণি ভবন · গান্ধী স্মৃতি', 'loom', 3], [38, 'রেড কার্পেট · ভারতীয় ডিজাইনার', 'uA_carpet', 0]];
 async function s7(c, t) {
   if (t < C(34)) {
-    await bgClip(c, 'aarti2', t, C(32), 0.55);
-    personCard(c, 'jolie2', W / 2, 860, 520, 720, seg(t, C(32) + 0.2, C(32) + 0.7), { rot: -0.03, label: 'অ্যাঞ্জেলিনা জোলি', tone: '#4A2B3F' });
+    await bgClip(c, 'uA_turn', t, C(32), 0.3);
     title(c, 'এবার দেখুন', 'জোলির ভারত সফর', 300, t, C(32) + 0.2, { size: 90, col: GOLD });
     if (t > C(33)) chip(c, '✈️ প্রায় ২০ বছর পর', W / 2, 1390, pop(t, C(33) + 0.2), { size: 60 }); return;
   }
@@ -263,15 +276,15 @@ async function s7(c, t) {
 // ---------------------------------------------------------------- SCENE 8 · Soft Power
 async function s8(c, t) {
   await bgClip(c, t < C(42) ? 'news' : 'press', t, t < C(42) ? C(39) : C(42), 0.55);
-  if (t < C(40)) { title(c, '', 'খেয়াল করুন কী ঘটল 👀', 900, t, C(39) + 0.1, { size: 80 }); return; }
+  if (t < C(40)) { await panelClip(c, 'uB_chat', t, C(39), { y: 900 }); title(c, '', 'খেয়াল করুন কী ঘটল 👀', 420, t, C(39) + 0.1, { size: 80 }); return; }
   const HL = [['HOLLYWOOD STAR IN INDIA', 'চান্দেরি সিল্ক', 380], ['THE LOOK EVERYONE TALKS ABOUT', 'বেনারসি', 640], ['WEAVERS OF VARANASI', 'তাঁত', 900], ['MADE IN INDIA, ON THE RED CARPET', 'ভারতীয় ডিজাইনার', 1160]];
-  if (t < C(42)) HL.forEach(([en, bn, y], i) => { const kk = seg(t, C(40) + 0.3 + i * 0.9, C(40) + 0.7 + i * 0.9); if (kk <= 0) return; c.save(); c.translate(W / 2 + (i % 2 ? 30 : -30), y); c.rotate((i % 2 ? 1 : -1) * 0.03); c.scale(eBack(kk), eBack(kk)); rr(c, -430, -90, 860, 180, 4, '#FBF8F1'); txt(c, en, 0, -40, { size: 34, col: '#333', w: 700, font: 'Georgia' }); rr(c, -200, 0, 400, 66, 6, '#FFE14D'); txt(c, bn, 0, 34, { size: 46, col: INK }); c.restore(); });
+  if (t < C(42)) HL.forEach(([en, bn, y], i) => { const kk = seg(t, C(40) + 0.3 + i * 0.9, C(40) + 0.7 + i * 0.9); if (kk <= 0) return; c.save(); c.translate(W / 2 + (i % 2 ? 30 : -30), y); c.rotate((i % 2 ? 1 : -1) * 0.03); c.scale(eBack(kk), eBack(kk)); rr(c, -430, -90, 860, 180, 4, '#FBF8F1'); txt(c, en, 0, -40, { size: 34, col: '#333', w: 700, font: 'Liberation Serif' }); rr(c, -200, 0, 400, 66, 6, '#FFE14D'); txt(c, bn, 0, 34, { size: 46, col: INK }); c.restore(); });
   if (t > C(42)) { c.fillStyle = `rgba(5,7,13,${0.55 * seg(t, C(42), C(42) + 0.5)})`; c.fillRect(0, 0, W, H); txt(c, 'নিজের সংস্কৃতি → বিশ্বের আকর্ষণ → প্রভাব', W / 2, 700, { size: 46, a: seg(t, C(42) + 0.3, C(42) + 0.8), col: GOLD, stroke: INK, sw: 8 }); }
   if (t > C(43)) { const p = pop(t, C(43) + 0.4, 0.5); impact(t, C(43) + 0.4, 20); flashFx(c, t, C(43) + 0.4, 0.5); txt(c, 'SOFT', W / 2, 920, { size: 220, col: '#FFFFFF', sc: p, shadow: 40 }); txt(c, 'POWER', W / 2, 1130, { size: 220, col: GOLD, sc: p, shadow: 40 }); }
 }
 // ---------------------------------------------------------------- SCENE 9 · the lesson
 async function s9(c, t) {
-  await bgClip(c, t < C(46) ? 'globe' : 'earth', t, t < C(46) ? C(44) : C(46), 0.35);
+  if (t < C(45)) await bgClip(c, 'uA_duo', t, C(44), 0.3); else await bgClip(c, t < C(46) ? 'globe' : 'earth', t, t < C(46) ? C(45) : C(46), 0.35);
   txt(c, '💰 + ⭐', W / 2, 340, { size: 90, a: seg(t, C(44), C(44) + 0.4) });
   if (t < C(46)) { title(c, 'একসঙ্গে কাজ করলে', 'অনুষ্ঠান → ঐতিহ্যের মঞ্চ', 600, t, C(45) + 0.1, { size: 70, col: GOLD }); return; }
   txt(c, 'টাকায় অনুষ্ঠান হয় ✔', W / 2, 520, { size: 62, a: seg(t, C(46), C(46) + 0.4), stroke: INK, sw: 8 });
@@ -283,7 +296,7 @@ async function s10(c, t) {
   title(c, 'যাক…', 'দুল থেকে কোথায় চলে এলাম! 😅', 420, t, C(48) + 0.1, { size: 64 });
   if (t > C(49)) { emoji(c, '🔍', W / 2 + Math.sin(t * 4) * 120, 1000 + Math.cos(t * 3) * 60, 180); }
   const cr = seg(t, DUR - 2.2, DUR - 1.7);
-  if (cr > 0) { c.fillStyle = `rgba(5,7,13,${0.85 * cr})`; c.fillRect(0, 0, W, H); txt(c, 'আইডিয়া: Manira Sultana Papri 😃', W / 2, 860, { size: 54, a: cr, col: GOLD }); txt(c, 'ভিডিও: Pexels · ছবি: Wikimedia Commons (CC)', W / 2, 960, { size: 36, a: cr }); txt(c, 'বিস্তারিত ক্রেডিট ক্যাপশনে', W / 2, 1020, { size: 32, a: cr, col: '#AAB' }); }
+  if (cr > 0) { c.fillStyle = `rgba(5,7,13,${0.85 * cr})`; c.fillRect(0, 0, W, H); txt(c, 'আইডিয়া: Manira Sultana Papri 😃', W / 2, 860, { size: 54, a: cr, col: GOLD }); txt(c, 'ইভেন্ট ভিডিও: ANI · TikTok @lyntwig, @bosnia.today', W / 2, 950, { size: 34, a: cr }); txt(c, 'স্টক: Pexels · ছবি: Wikimedia Commons (CC)', W / 2, 1000, { size: 34, a: cr }); txt(c, 'বিস্তারিত ক্রেডিট ক্যাপশনে', W / 2, 1060, { size: 32, a: cr, col: '#AAB' }); }
 }
 
 // ---------------------------------------------------------------- captions (bold white, black outline; key terms in gold)

@@ -8,7 +8,9 @@ animated with Ken Burns moves, magazine-print cut-outs, gold zari lines, chips a
 `CREDITS.txt` (put them in the post caption) and the end card.
 
 - The recording reads two scene headers aloud («৩. অনুষ্ঠানটা কী», «৯. শিক্ষা»); `timing.py` cuts them.
-- No real event photos are used (they are press photos, not free to reuse); the TIME masthead is not reproduced.
+- v2 adds the client's own event media (two red-carpet photos in `assets/user/`, and segments of an ANI clip and a TikTok clip):
+  the earring close-ups, the outfit, the tikli, the gala itself, Reliance on the backdrop, the red carpet. The owners'
+  watermarks (ANI, TikTok handles, the photo watermark) are left in place and credited.
 - Headline cut-outs in the Soft Power scene are illustrative, not quotes from real publications.
 - Music + SFX synthesised in `audio.py`.
 
