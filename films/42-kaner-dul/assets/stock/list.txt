@@ -1,0 +1,19 @@
+aarti|https://videos.pexels.com/video-files/35211616/14916503_1080_1920_30fps.mp4|Gaurav Rajit Maurya|https://www.pexels.com/video/varanasi-ganga-aarti-ritual-at-night-35211616/
+aarti2|https://videos.pexels.com/video-files/35680958/15121297_1080_1920_60fps.mp4|Gaurav Rajit Maurya|https://www.pexels.com/video/ganga-aarti-ceremony-at-varanasi-ghats-35680958/
+loom|https://videos.pexels.com/video-files/38197128/16215658_1080_1920_60fps.mp4|Monojit Dutta|https://www.pexels.com/video/traditional-weaving-process-of-fabric-38197128/
+loom2|https://videos.pexels.com/video-files/41358395/17735399_1080_1920_60fps.mp4|Kowsar Ahmed|https://www.pexels.com/video/traditional-handloom-weaving-with-artisan-41358395/
+saree|https://videos.pexels.com/video-files/40079993/17109936_1080_1920_30fps.mp4|Daily views|https://www.pexels.com/video/elegant-woman-in-traditional-saree-fashion-40079993/
+earring|https://videos.pexels.com/video-files/6805432/6805432-hd_1080_1920_30fps.mp4|Harry Cooke|https://www.pexels.com/video/woman-wearing-trendy-earrings-6805432/
+earring2|https://videos.pexels.com/video-files/9466170/9466170-hd_1080_2048_25fps.mp4|cottonbro studio|https://www.pexels.com/video/a-buryat-woman-touching-her-earring-9466170/
+mumbai|https://videos.pexels.com/video-files/28955423/12527568_1080_1920_30fps.mp4|Deepti Parmar|https://www.pexels.com/video/sunset-over-mumbai-s-iconic-coastline-28955423/
+night|https://videos.pexels.com/video-files/11335976/11335976-hd_1080_1920_30fps.mp4|Glenn Langhorst|https://www.pexels.com/video/skyscraper-at-night-11335976/
+carpet|https://videos.pexels.com/video-files/39690158/16922979_1080_1920_30fps.mp4|Trí Kiên Lương|https://www.pexels.com/video/elegant-woman-in-yellow-dress-on-red-carpet-39690158/
+money|https://videos.pexels.com/video-files/34719386/14717145_1080_1920_25fps.mp4|Jakub Zerdzicki|https://www.pexels.com/video/counting-cash-at-desk-for-financial-planning-34719386/
+news|https://videos.pexels.com/video-files/38071228/16162328_1080_1920_59fps.mp4|Tawseef Ahmad|https://www.pexels.com/video/newspaper-layout-with-various-headlines-38071228/
+press|https://videos.pexels.com/video-files/39134702/16653325_1080_1920_30fps.mp4|Edwin Lopez|https://www.pexels.com/video/high-speed-printing-press-machine-close-up-39134702/
+earth|https://videos.pexels.com/video-files/39433173/16792650_1080_1920_30fps.mp4|Nicola Narracci|https://www.pexels.com/video/beautiful-earth-from-space-rotating-view-39433173/
+globe|https://videos.pexels.com/video-files/39636074/16896579_1080_1920_30fps.mp4|Nicola Narracci|https://www.pexels.com/video/dynamic-animation-of-golden-globe-lights-39636074/
+sequin|https://videos.pexels.com/video-files/4863211/4863211-hd_1080_1920_30fps.mp4|Karolina Grabowska (kaboompics)|https://www.pexels.com/video/a-glittering-sequin-fabric-4863211/
+embroid|https://videos.pexels.com/video-files/36302090/15394218_1080_1920_60fps.mp4|JS Shariff|https://www.pexels.com/video/intricate-hand-embroidery-in-action-36302090/
+ovation|https://videos.pexels.com/video-files/13641379/13641379-hd_1080_1920_24fps.mp4|Roman Skrypnyk|https://www.pexels.com/video/ovation-on-concert-13641379/
+sofa|https://videos.pexels.com/video-files/7217124/7217124-hd_1080_1920_24fps.mp4|Blue Bird|https://www.pexels.com/video/woman-fixing-the-cloth-on-the-sofa-7217124/
