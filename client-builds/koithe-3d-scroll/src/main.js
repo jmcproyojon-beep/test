@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import markUrl from './assets/koi-mark-black.png';
 import logoBlackUrl from './assets/koi-logo-black.png';
-import { isHome } from './site.js';
+import { isHome, nameParts } from './site.js';
 
 /* ---------- helpers ---------- */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -17,11 +17,11 @@ const YELLOW = '#FDDA36', INK = '#111111';
 
 /* ---------- drinks shown in the scroll story (tints multiply a light→dark ramp) ---------- */
 const DRINKS = [
-  { slug: 'golden-bubble-milk-tea', name: 'Golden Bubble Milk Tea', cat: 'Milk Tea', zh: '黃金珍珠奶茶', note: 'The classic. Rich, roasty and creamy, with a generous scoop of chewy Golden Bubbles.', tint: '#d39a62', foam: 0, pearls: 1 },
-  { slug: 'black-tea-macchiato', name: 'Black Tea Macchiato', cat: 'Signature Macchiato', zh: '紅茶瑪奇朵', note: 'Dark, fresh-brewed tea crowned with a thick layer of our signature cream.', tint: '#a8592a', foam: 1, pearls: 0 },
-  { slug: 'matcha-macchiato', name: 'Matcha Macchiato', cat: 'Signature Macchiato', zh: '抹茶瑪奇朵', note: 'Earthy matcha under a velvety cream cap. Sip through the layers.', tint: '#a6c75c', foam: 1, pearls: 0 },
-  { slug: 'passion-fruit-green-tea', name: 'Passion Fruit Green Tea', cat: 'Flavored Tea', zh: '百香綠茶', note: 'Bright green tea shaken with passion fruit. Light, tangy and ice-cold.', tint: '#ffc23a', foam: 0, pearls: 0 },
-  { slug: 'mango-yogurt-green-tea', name: 'Mango Yogurt Green Tea', cat: 'Yogurt', zh: '芒果優多綠', note: 'Creamy yogurt, ripe mango and green tea. Sunshine in a cup.', tint: '#ffd77e', foam: 0, pearls: 1 },
+  { slug: 'brown-sugar-boba-latte', name: 'Brown Sugar Boba Latte', cat: 'Lattes', zh: '黑糖珍珠拿鐵', note: 'The classic. Double espresso, cold milk and brown sugar, with a generous scoop of chewy Golden Bubbles.', tint: '#d39a62', foam: 0, pearls: 1 },
+  { slug: 'salted-cream-cold-brew', name: 'Salted Cream Cold Brew', cat: 'Cream Cold Brew', zh: '海鹽奶蓋冷萃', note: '18-hour cold brew crowned with a thick layer of lightly salted cream.', tint: '#a8592a', foam: 1, pearls: 0 },
+  { slug: 'dirty-matcha-cream', name: 'Dirty Matcha Cream', cat: 'Cream Cold Brew', zh: '抹茶濃縮奶蓋', note: 'Earthy matcha, a shot of espresso and a velvety cream cap. Sip through the layers.', tint: '#a6c75c', foam: 1, pearls: 0 },
+  { slug: 'passion-fruit-espresso-tonic', name: 'Passion Fruit Espresso Tonic', cat: 'Fruit Coffee', zh: '百香果咖啡通寧', note: 'Espresso floated over sparkling tonic and passion fruit. Bright, tangy and ice-cold.', tint: '#ffc23a', foam: 0, pearls: 0 },
+  { slug: 'caramel-boba-frappe', name: 'Caramel Boba Frappé', cat: 'Frappé', zh: '焦糖珍珠冰沙咖啡', note: 'Coffee, caramel and ice blended smooth, with Golden Bubbles at the bottom.', tint: '#ffd9a8', foam: 0, pearls: 1 },
 ];
 
 /* ---------- renderer / scene ---------- */
@@ -261,7 +261,7 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcT
 const CALLOUTS = [
   { k: 'straw', y: 4.3, t: 'Wide straw', s: 'Sized for Golden Bubbles' },
   { k: 'lid', y: 3.05, t: 'Sealed KOI film', s: 'Spill-proof, shake-ready' },
-  { k: 'foam', y: 2.4, t: 'Signature cream', s: 'The macchiato cap' },
+  { k: 'foam', y: 2.4, t: 'Signature cream', s: 'The salted cream cap' },
   { k: 'ice', y: 2.15, t: 'Crystal ice', s: 'Choose your level' },
   { k: 'tea', y: 1.2, t: 'Fresh-brewed base', s: 'Layered dark to creamy' },
   { k: 'pearls', y: 0.32, t: 'Golden Bubble', s: '黃金珍珠 · made in-house' },
@@ -278,7 +278,9 @@ CALLOUTS.forEach((c) => {
 const stage = document.getElementById('stage'), idx = document.getElementById('idx');
 DRINKS.forEach((d, i) => {
   const el = document.createElement('div'); el.className = 'drink';
-  el.innerHTML = `<span class="cat">${d.cat}</span><h3>${d.name}</h3><div class="zh">${d.zh}</div><p>${d.note}</p><a class="pill" href="#/product/${d.slug}">Customize &amp; order</a>`;
+  const [na, nb] = nameParts(d.name); let k = 0; const ch = (t) => [...t].map((c) => (c === ' ' ? ' ' : `<i style="--k:${k++}">${c}</i>`)).join('');
+  el.dataset.n = String(i + 1).padStart(2, '0');
+  el.innerHTML = `<span class="cat">${d.cat}</span><h3 class="dname" aria-label="${d.name}">${na ? `<span class="nm-a">${ch(na)}</span>` : ''}<span class="nm-b" data-t="${nb}">${ch(nb)}</span></h3><div class="zh">${d.zh}</div><p>${d.note}</p><a class="pill" href="#/product/${d.slug}">Customize &amp; order</a>`;
   stage.appendChild(el); d.el = el;
   const s = document.createElement('span'); s.textContent = d.name; idx.appendChild(s); d.idxEl = s;
 });

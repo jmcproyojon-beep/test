@@ -9,7 +9,7 @@
 <link rel="icon" href="{{MARK_ICON}}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700;800&family=Roboto+Serif:ital,opsz,wght@1,8..144,300;1,8..144,400&family=Roboto+Condensed:wght@800;900&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 /* Brand palette from koithebd.com: black / white / KOI yellow (#FDDA36, #FBBC34), Roboto + Roboto Slab */
 :root{
@@ -112,7 +112,28 @@ body.scrolled.r-page .nav{background:rgba(15,14,13,.82);backdrop-filter:blur(14p
 .menu{display:flex;flex-direction:column;justify-content:center}
 .menu .head{position:absolute;top:110px}
 .menu .head h2{font-size:clamp(26px,2.6vw,38px);margin-top:8px}
-.stage{position:relative;height:340px;max-width:560px}
+.stage{position:relative;height:420px;max-width:620px}
+/* drink-name typography */
+:root{--serif:'Roboto Serif',Georgia,serif;--cond:'Roboto Condensed','Arial Narrow',sans-serif}
+.fname .nm-a{display:block;font-family:var(--serif);font-style:italic;font-weight:300;letter-spacing:-.01em;line-height:1.05}
+.fname .nm-b{display:block;font-family:var(--cond);font-weight:900;text-transform:uppercase;letter-spacing:-.01em;line-height:.9}
+.pcard h3.fname .nm-a{font-size:17px;color:var(--muted)}
+.pcard h3.fname .nm-b{font-size:30px;margin-top:2px}
+.pcard h3.fname a{text-decoration:none}
+.pcard:hover h3.fname .nm-b{color:var(--y)}
+.pname .nm-a{font-size:clamp(28px,3vw,44px)}
+.pname .nm-b{font-size:clamp(56px,6.4vw,104px);color:var(--y);margin-top:4px}
+.try h3.fname .nm-a{font-size:18px}.try h3.fname .nm-b{font-size:30px}
+.drink::before{content:attr(data-n);position:absolute;right:0;top:-34px;font-family:var(--cond);font-weight:900;font-size:clamp(140px,16vw,240px);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(253,218,54,.13);pointer-events:none;transform:translateX(30px);transition:transform 1s var(--ease)}
+.drink.on::before{transform:none}
+.drink h3.dname{font-size:inherit;margin:20px 0 12px;filter:none}
+.dname .nm-a{display:block;font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(30px,3.4vw,52px);line-height:1.05;letter-spacing:-.01em}
+.dname .nm-b{position:relative;display:block;white-space:nowrap;font-family:var(--cond);font-weight:900;text-transform:uppercase;font-size:clamp(60px,7vw,118px);line-height:.86;letter-spacing:-.015em;color:transparent;-webkit-text-stroke:2px var(--y);margin-top:4px}
+.dname .nm-b::after{content:attr(data-t);position:absolute;left:0;top:0;color:var(--y);-webkit-text-stroke:0;clip-path:inset(0 100% 0 0);transition:clip-path 1.1s var(--ease)}
+.drink.on .dname .nm-b::after{clip-path:inset(0 0 0 0);transition-delay:.75s}
+.dname i{display:inline-block;font-style:inherit;opacity:0;transform:translateY(.55em) rotate(7deg);transform-origin:0 100%;transition:transform .9s var(--ease),opacity .5s;transition-delay:calc(var(--k) * 26ms)}
+.drink.on .dname i{opacity:1;transform:none;transition-delay:calc(var(--k) * 26ms + .15s)}
+.drink .zh{color:var(--y);opacity:.75;letter-spacing:.35em}
 .drink{position:absolute;left:0;top:0;right:0;opacity:0;transform:translateY(50px);pointer-events:none;transition:opacity .55s var(--ease),transform .7s var(--ease)}
 .drink.past{transform:translateY(-50px)}
 .drink.on{opacity:1;transform:none;pointer-events:auto;transition-delay:.12s}
@@ -206,7 +227,10 @@ body.scrolled.r-page .nav{background:rgba(15,14,13,.82);backdrop-filter:blur(14p
 .pc-art svg.cup{position:absolute;left:50%;top:50%;height:84%;transform:translate(-50%,-48%) translateZ(30px);transition:transform .6s var(--ease)}
 .pcard:hover .pc-art svg.cup{transform:translate(-50%,-52%) translateZ(30px) rotate(-3deg) scale(1.04)}
 .has-photo{background-image:var(--ph)!important;background-size:cover;background-position:center}
-.pc-art.has-photo{background-size:contain;background-repeat:no-repeat}
+.pc-art.has-photo{background-size:cover;background-repeat:no-repeat}
+.prod-art.has-photo{background-image:radial-gradient(circle at 50% 40%,rgba(255,255,255,.06),transparent 60%)!important}
+.prod-art.has-photo::after{content:"";position:absolute;inset:7% 10%;background:var(--ph) center/contain no-repeat;-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent);animation:phfloat 6s ease-in-out infinite}
+@keyframes phfloat{50%{transform:translateY(-10px)}}
 .pc-art.has-photo svg,.prod-art.has-photo .prod-cup,.cover.has-photo svg,.cover.has-photo .cv-ring{display:none}
 .pc-b{padding:18px 18px 20px}
 .pc-fam{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
@@ -453,7 +477,7 @@ svg.cup.pop{animation:pop .45s var(--ease)}
   .meter{position:absolute;top:84px;right:20px}.meter .pct{font-size:56px}
   .anatomy{justify-content:flex-start;padding-top:90px}.anatomy p{display:none}
   .menu{justify-content:flex-end;padding-bottom:100px}.menu .head{top:84px}
-  .stage{height:260px}.drink h3{font-size:34px}.drink p{font-size:14px;margin:8px 0 12px}
+  .stage{height:300px}.drink h3{font-size:34px}.dname .nm-a{font-size:22px}.dname .nm-b{font-size:50px;-webkit-text-stroke:1.5px var(--y)}.drink::before{font-size:110px;top:-20px}.pname .nm-b{font-size:52px}.drink p{font-size:14px;margin:8px 0 12px}
   .idx{display:none}.counter{bottom:60px}
   .outro{background:rgba(15,14,13,.92);justify-content:flex-start;padding-top:90px;overflow:auto}
   .ostores{grid-template-columns:1fr 1fr}.ostores small{display:none}
@@ -498,7 +522,7 @@ svg.cup.pop{animation:pop .45s var(--ease)}
   <div class="wrap">
     <div class="eyebrow">KOI Thé Bangladesh · Taiwan since 2006</div>
     <h1>Have a nice <em>Thé</em>.</h1>
-    <p>Premium Taiwanese bubble tea, brewed fresh in Dhaka and made exactly the same way every time.</p>
+    <p>Premium handcrafted coffee, brewed fresh in Dhaka and made exactly the same way every time.</p>
     <div class="ctas"><a class="pill" href="#/menu">Explore the menu</a><a class="pill ghost" href="#" data-go="0.13">Watch it brew ↓</a></div>
     <div class="facts"><div><strong>600+</strong>stores worldwide</div><div><strong>5</strong>in Dhaka</div><div><strong>100k</strong>happy sippers</div></div>
   </div>
@@ -508,7 +532,7 @@ svg.cup.pop{animation:pop .45s var(--ease)}
 <section class="ov fill homeonly" id="fill">
   <ol class="steps">
     <li><div class="n">01 — Golden Bubble</div><h3>Pearls first.</h3><p>Our signature Golden Bubbles go in first, cooked in small batches so every one stays soft and chewy.</p></li>
-    <li><div class="n">02 — Brewed fresh</div><h3>Never rushed.</h3><p>Dark, fresh-brewed base poured over the pearls, then swirled with milk by our trained Tea Masters.</p></li>
+    <li><div class="n">02 — Brewed fresh</div><h3>Never rushed.</h3><p>Dark, fresh-brewed base poured over the pearls, then swirled with cold milk by our trained baristas.</p></li>
     <li><div class="n">03 — Finished by hand</div><h3>Perfected to the last sip.</h3><p>Ice, signature cream and the yellow KOI seal. Every cup is made the same exact way.</p></li>
   </ol>
   <div class="meter"><div class="pct"><b id="pct">0</b><span>%</span></div><div class="lbl">Refilling</div></div>
@@ -521,7 +545,7 @@ svg.cup.pop{animation:pop .45s var(--ease)}
 <div id="labels" class="homeonly"></div>
 
 <section class="ov menu homeonly" id="menuov">
-  <div class="head"><div class="eyebrow">The menu</div><h2>37 drinks. Four families.</h2></div>
+  <div class="head"><div class="eyebrow">The menu</div><h2>Handcrafted coffee. Four families.</h2></div>
   <div class="stage" id="stage"></div>
   <div class="idx" id="idx"></div>
   <div class="counter"><b id="cnum">01</b> / <span id="ctot">05</span></div>

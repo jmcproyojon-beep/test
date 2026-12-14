@@ -3,7 +3,7 @@ import fs from 'fs';
 
 const r = await esbuild.build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false,
-  target: 'es2020', legalComments: 'none', loader: { '.png': 'dataurl' },
+  target: 'es2020', legalComments: 'none', loader: { '.png': 'dataurl', '.jpg': 'dataurl' },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const uri = (f) => 'data:image/png;base64,' + fs.readFileSync('src/assets/' + f).toString('base64');

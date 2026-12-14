@@ -1,4 +1,4 @@
-import { FAMILIES, MENU, TOPPINGS, SUGAR, ICE, STORES, CATS, POSTS } from './data.js';
+import { PHOTOS, FAMILIES, MENU, TOPPINGS, SUGAR, ICE, STORES, CATS, POSTS } from './data.js';
 import markData from './assets/koi-mark-black.png';
 import LOGO from './assets/koi-logo-white.png';
 
@@ -105,10 +105,13 @@ function toast(html, action, fn) {
 }
 
 /* ============ shared fragments ============ */
+// drink names: soft serif italic lead-in + heavy condensed last word
+export const nameParts = (n) => { const m = n.match(/^(.*?)\s*(Cold Brew|\S+)$/); return m ? [m[1], m[2]] : ['', n]; };
+const fname = (n, f = (x) => x) => { const [a, b] = nameParts(n); return `${a ? `<span class="nm-a">${f(a)}</span>` : ''}<span class="nm-b">${f(b)}</span>`; };
 const split = (txt) => txt.split(' ').map((w, i) => `<span class="w"><span style="--i:${i}">${w}</span></span>`).join(' ');
 const footer = () => `<footer class="sitefoot" data-r>
   <div class="ft-top">
-    <div><a class="logo" href="#/"><img src="${LOGO}" alt="KOI Thé" style="height:34px"></a><p>Premium Taiwanese bubble tea, brewed fresh in Dhaka. A sister concern of TAD Group.</p></div>
+    <div><a class="logo" href="#/"><img src="${LOGO}" alt="KOI Thé" style="height:34px"></a><p>Premium handcrafted coffee, brewed fresh in Dhaka. A sister concern of TAD Group.</p></div>
     <div><h4>Explore</h4><a href="#/menu">Menu</a><a href="#/stores">Stores</a><a href="#/blog">Journal</a><a href="#/">Our story</a></div>
     <div><h4>Visit</h4><a href="#/stores">Gulshan 2</a><a href="#/stores">Banani</a><a href="#/stores">Dhanmondi</a><a href="#/stores">Centrepoint · Uttara</a></div>
     <div><h4>Stay in the loop</h4><p>Monthly specials, first.</p><form class="news" novalidate><input type="email" placeholder="you@email.com" aria-label="Email"><button class="pill">Join</button></form></div>
@@ -118,13 +121,13 @@ const footer = () => `<footer class="sitefoot" data-r>
 
 function card(d, i) {
   return `<article class="pcard" data-r style="--i:${i % 4}" data-fam="${d.fam}" data-slug="${d.slug}">
-    <a href="#/product/${d.slug}" class="pc-art" data-photo="images/product-${d.slug}.png" aria-label="${esc(d.name)}">
+    <a href="#/product/${d.slug}" class="pc-art" data-photo="${PHOTOS['product-' + d.img] || ''}" aria-label="${esc(d.name)}">
       <div class="pc-glow" style="--c:${d.tea}"></div>${cupSVG(d)}
       ${d.tag ? `<span class="tag">${d.tag}</span>` : ''}
     </a>
     <div class="pc-b">
       <div class="pc-fam">${d.fam}</div>
-      <h3><a href="#/product/${d.slug}">${d.name}</a></h3>
+      <h3 class="fname"><a href="#/product/${d.slug}">${fname(d.name)}</a></h3>
       <div class="pc-zh">${d.zh}</div>
       <div class="pc-r"><span class="price">${tk(d.price)}</span><button class="add" data-quick="${d.slug}" aria-label="Quick add ${esc(d.name)}">+</button></div>
     </div>
@@ -132,7 +135,7 @@ function card(d, i) {
 }
 function postCover(p, big) {
   const d = bySlug(p.hero);
-  return `<div class="cover${big ? ' big' : ''}" style="--c:${p.color}" data-photo="images/blog-${p.slug}.jpg"><div class="cv-ring"></div><div class="cv-txt">${esc(p.cat)}</div>${cupSVG(d, { instant: true })}</div>`;
+  return `<div class="cover${big ? ' big' : ''}" style="--c:${p.color}" data-photo="${PHOTOS['blog-' + p.slug] || ''}"><div class="cv-ring"></div><div class="cv-txt">${esc(p.cat)}</div>${cupSVG(d, { instant: true })}</div>`;
 }
 function postCard(p, i) {
   return `<a class="post" href="#/blog/${p.slug}" data-r style="--i:${i % 3}" data-cat="${p.cat}">
@@ -165,7 +168,7 @@ const VIEWS = {
     <section class="how">
       <div class="sec-h" data-r><div class="eyebrow">How to order</div><h2>Three choices to your perfect cup</h2></div>
       <div class="how-g">
-        ${[['01', 'Pick a drink', 'Start from one of four families, or ask the Tea Master for a recommendation.'], ['02', 'Set sugar & ice', 'From 0% to 100% sweetness and no, less or normal ice.'], ['03', 'Top it off', 'Golden Bubble, grass jelly, brown konjac or a cream cap.']].map(([n, h, p], i) => `<div class="hw" data-r style="--i:${i}"><span>${n}</span><h3>${h}</h3><p>${p}</p></div>`).join('')}
+        ${[['01', 'Pick a drink', 'Start from one of four families, or ask the barista for a recommendation.'], ['02', 'Set sugar & ice', 'From 0% to 100% sweetness and no, less or normal ice.'], ['03', 'Top it off', 'Golden Bubble, grass jelly, brown konjac or a cream cap.']].map(([n, h, p], i) => `<div class="hw" data-r style="--i:${i}"><span>${n}</span><h3>${h}</h3><p>${p}</p></div>`).join('')}
       </div>
     </section>${footer()}`;
   },
@@ -175,7 +178,7 @@ const VIEWS = {
     const rel = MENU.filter((m) => m.fam === d.fam && m.slug !== d.slug).slice(0, 3);
     const seg = (name, opts, sel) => `<div class="opt"><div class="opt-h">${name}</div><div class="seg" data-g="${name}">${opts.map((o) => `<button class="${o === sel ? 'on' : ''}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
     return `<section class="prod">
-      <div class="prod-art" style="--c:${d.tea}" data-photo="images/product-${d.slug}.png">
+      <div class="prod-art" style="--c:${d.tea}" data-photo="${PHOTOS['product-' + d.img] || ''}">
         <div class="ring r1"></div><div class="ring r2"></div>
         <div class="prod-cup" id="pcup">${cupSVG(d)}</div>
         <div class="zh-big">${d.zh}</div>
@@ -183,7 +186,7 @@ const VIEWS = {
       <div class="prod-b">
         <div class="crumbs" data-r><a href="#/">Home</a> / <a href="#/menu">Menu</a> / ${d.fam}</div>
         <span class="famchip" data-r>${d.fam}${d.tag ? ' · ' + d.tag : ''}</span>
-        <h1 class="split">${split(d.name)}</h1>
+        <h1 class="split fname pname">${fname(d.name, split)}</h1>
         <p class="lead" data-r>${d.desc}</p>
         <div class="opts" data-r>
           ${seg('Size', ['Medium', 'Large +Tk 60'], 'Medium')}
@@ -233,7 +236,7 @@ const VIEWS = {
     return `<section class="phero">
       <div class="crumbs" data-r><a href="#/">Home</a> / Journal</div>
       <h1 class="split">${split('The KOI Journal')}</h1>
-      <p data-r>Tea guides, stories from behind the bar and what is happening at our Dhaka stores.</p>
+      <p data-r>Coffee guides, stories from behind the bar and what is happening at our Dhaka stores.</p>
     </section>
     <a class="feat" href="#/blog/${feat.slug}" data-r>${postCover(feat, true)}
       <div class="feat-b"><div class="pm"><span>Featured · ${feat.cat}</span><span>${feat.mins} min read</span></div><h2>${esc(feat.title)}</h2><p>${esc(feat.dek)}</p><span class="more">Read article →</span></div></a>
@@ -259,7 +262,7 @@ const VIEWS = {
       </header>
       <div class="art-cover" data-r>${postCover(p, true)}</div>
       <div class="art-body">${body}
-        <aside class="try" data-r><div class="try-cup">${cupSVG(hero)}</div><div><div class="eyebrow">Try it</div><h3>${hero.name}</h3><p>${tk(hero.price)} · ${hero.fam}</p><a class="pill" href="#/product/${hero.slug}">Customize &amp; order</a></div></aside>
+        <aside class="try" data-r><div class="try-cup">${cupSVG(hero)}</div><div><div class="eyebrow">Try it</div><h3 class="fname">${fname(hero.name)}</h3><p>${tk(hero.price)} · ${hero.fam}</p><a class="pill" href="#/product/${hero.slug}">Customize &amp; order</a></div></aside>
         <p class="note">Sample article written for this concept demo.</p>
       </div>
       <a class="nextpost" href="#/blog/${next.slug}" data-r><small>Next article</small><b>${esc(next.title)} →</b></a>
@@ -467,7 +470,7 @@ $('#checkout').addEventListener('click', () => {
     if (!name.value.trim()) { name.classList.add('bad'); ok = false; }
     if (!/^01\d{3}-?\d{6}$/.test(ph.value.trim())) { ph.classList.add('bad'); ok = false; }
     if (!ok) { toast('Please add your name and a valid 11-digit phone number'); return; }
-    $('#coBody').innerHTML = `<div class="done">${cupSVG(MENU[0], { instant: true })}<h3>Order received!</h3><p>This is a concept demo, so no real order was placed. In the live site, your Tea Masters would start brewing now.</p><button class="pill" id="coDone">Back to the menu</button></div>`;
+    $('#coBody').innerHTML = `<div class="done">${cupSVG(MENU[0], { instant: true })}<h3>Order received!</h3><p>This is a concept demo, so no real order was placed. In the live site, our baristas would start brewing now.</p><button class="pill" id="coDone">Back to the menu</button></div>`;
     confetti();
     cart.items = []; saveCart(); closeCart();
     $('#coDone').onclick = () => { closeCheckout(); location.hash = '#/menu'; };
