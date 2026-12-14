@@ -2,7 +2,7 @@ import * as esbuild from 'esbuild';
 import fs from 'fs';
 
 const r = await esbuild.build({
-  entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false,
+  entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', write: false,
   target: 'es2020', legalComments: 'none', loader: { '.png': 'dataurl', '.jpg': 'dataurl' },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');

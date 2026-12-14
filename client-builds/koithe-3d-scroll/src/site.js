@@ -1,6 +1,9 @@
 import { PHOTOS, FAMILIES, MENU, TOPPINGS, SUGAR, ICE, STORES, CATS, POSTS } from './data.js';
 import markData from './assets/koi-mark-black.png';
 import LOGO from './assets/koi-logo-white.png';
+import { homeHTML, initHome } from './home.js';
+import { storyHTML, initStories, killStories } from './story.js';
+const scrollTop = () => (window.__lenis ? window.__lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0));
 
 // one blob URL for the logo, shared by every SVG cup
 const MARK = (() => { const [h, b] = markData.split(','); const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: h.slice(5, -7) })); })();
@@ -147,7 +150,8 @@ function postCard(p, i) {
 const VIEWS = {
   menu() {
     const names = MENU.map((m) => `<span>${m.name}</span><i>✺</i>`).join('');
-    return `<section class="phero">
+    return `<section class="phero has-art">
+      <img class="phero-art float" src="media/cup.jpg" alt="KOI iced latte">
       <div class="crumbs" data-r><a href="#/">Home</a> / Menu</div>
       <h1 class="split">${split('The KOI Menu')}</h1>
       <p data-r>Four families, one standard. Every drink can be made your way with sugar, ice and toppings.</p>
@@ -178,9 +182,11 @@ const VIEWS = {
     const rel = MENU.filter((m) => m.fam === d.fam && m.slug !== d.slug).slice(0, 3);
     const seg = (name, opts, sel) => `<div class="opt"><div class="opt-h">${name}</div><div class="seg" data-g="${name}">${opts.map((o) => `<button class="${o === sel ? 'on' : ''}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
     return `<section class="prod">
-      <div class="prod-art" style="--c:${d.tea}" data-photo="${PHOTOS['product-' + d.img] || ''}">
+      <div class="prod-art" style="--c:${d.tea}">
         <div class="ring r1"></div><div class="ring r2"></div>
         <div class="prod-cup" id="pcup">${cupSVG(d)}</div>
+        <div class="prod-glass" id="pglass"><img src="${PHOTOS['product-' + d.img] || ''}" alt="${esc(d.name)}"><i class="shine"></i></div>
+        <div class="parts" aria-hidden="true">${[12, 84, 20, 78, 8, 90, 26, 70, 50].map((x, i) => `<i class="${i % 3 ? 'bn' : 'pr'}" style="--i:${i};--x:${x}%;--y:${[18, 22, 70, 64, 44, 46, 88, 86, 8][i]}%"></i>`).join('')}</div>
         <div class="zh-big">${d.zh}</div>
       </div>
       <div class="prod-b">
@@ -201,6 +207,12 @@ const VIEWS = {
         <ul class="assure" data-r><li>Brewed fresh to order</li><li>Halal certified</li><li>Pickup at 5 Dhaka stores</li></ul>
       </div>
     </section>
+    ${storyHTML({ clip: d.fam === 'Cream Cold Brew' ? 'swirl' : 'brew', len: 260, cls: 'hs-prod',
+      back: `<div class="giant g-row" data-slide="14">${d.fam === 'Cream Cold Brew' ? 'CREAM CAP' : 'ESPRESSO'}</div>`,
+      front: `<div class="step st-l" data-in="0.04,0.16" data-out="0.86,0.96"><span class="n">Made to order</span><h2>Watch it<br><em>come together.</em></h2><p>Every ${esc(d.name)} is built in front of you, layer by layer.</p></div>` })}
+    ${storyHTML({ clip: 'layers', len: 320, cls: 'hs-prod',
+      back: `<div class="giant g-row g-soft" data-slide="10">INSIDE</div>`,
+      front: `<div class="step st-l" data-in="0.04,0.16"><span class="n">What's inside</span><h2>Seven layers.<br><em>One cup.</em></h2><p>Scroll to pull your cup apart.</p></div>` })}
     <section class="related"><div class="sec-h" data-r><div class="eyebrow">Pairs well with</div><h2>More from ${d.fam}</h2></div>
       <div class="grid three">${rel.map(card).join('')}</div></section>${footer()}`;
   },
@@ -233,7 +245,8 @@ const VIEWS = {
 
   blog() {
     const [feat, ...rest] = POSTS;
-    return `<section class="phero">
+    return `<section class="phero has-art">
+      <img class="phero-art drift" src="media/grounds.jpg" alt="">
       <div class="crumbs" data-r><a href="#/">Home</a> / Journal</div>
       <h1 class="split">${split('The KOI Journal')}</h1>
       <p data-r>Coffee guides, stories from behind the bar and what is happening at our Dhaka stores.</p>
@@ -303,6 +316,8 @@ const AFTER = {
     $('#q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); run(); });
   },
   product(root, slug) {
+    initStories(root);
+    requestAnimationFrame(() => setTimeout(() => root.querySelector('.prod-art')?.classList.add('poured'), 80));
     const d = bySlug(slug) || MENU[0];
     const st = { size: 'Medium', sugar: '50%', ice: 'Normal', tops: new Set(d.pearls ? ['golden'] : []), qty: 1 };
     const extrasOf = () => (st.size.startsWith('Large') ? 60 : 0) + [...st.tops].reduce((s, id) => s + TOPPINGS.find((t) => t.id === id).price, 0);
@@ -334,8 +349,8 @@ const AFTER = {
     });
     // parallax cup on pointer
     const art = $('.prod-art', root);
-    art.addEventListener('pointermove', (e) => { const r = art.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; $('#pcup').style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 12}deg)`; });
-    art.addEventListener('pointerleave', () => { $('#pcup').style.transform = ''; });
+    art.addEventListener('pointermove', (e) => { const r = art.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; $('#pcup').style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 12}deg)`; $('#pglass').style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 10}deg)`; art.style.setProperty('--px', x); art.style.setProperty('--py', y); });
+    art.addEventListener('pointerleave', () => { $('#pcup').style.transform = ''; $('#pglass').style.transform = ''; art.style.setProperty('--px', 0); art.style.setProperty('--py', 0); });
   },
   stores(root) {
     const hi = (id, on) => $$(`[data-store="${id}"]`, root).forEach((el) => el.classList.toggle('hl', on));
@@ -343,7 +358,7 @@ const AFTER = {
       el.addEventListener('pointerenter', () => hi(el.dataset.store, true));
       el.addEventListener('pointerleave', () => hi(el.dataset.store, false));
     });
-    $$('.pin', root).forEach((p) => p.addEventListener('click', () => { const s = $(`.store[data-store="${p.dataset.store}"]`, root); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 1200); }));
+    $$('.pin', root).forEach((p) => p.addEventListener('click', () => { const s = $(`.store[data-store="${p.dataset.store}"]`, root); window.__lenis ? window.__lenis.scrollTo(s, { offset: -innerHeight / 3 }) : s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 1200); }));
   },
   blog(root) {
     const cards = $$('#posts .post', root);
@@ -389,20 +404,23 @@ function setNav(v) {
   $$('.nav a[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === key));
 }
 function render(r) {
+  killStories();
   document.body.classList.toggle('r-home', r.v === 'home');
   document.body.classList.toggle('r-page', r.v !== 'home');
   setNav(r.v);
   closeCart(); document.body.classList.remove('nav-open');
   if (r.v === 'home') {
-    page.innerHTML = '';
+    page.innerHTML = `<div class="view v-home">${homeHTML({ card, footer })}</div>`;
     document.title = 'KOI Thé Bangladesh — Have a nice Thé';
-    window.scrollTo(0, 0); window.__jump?.(0);
+    scrollTop();
+    initHome(page);
+    reveal(page);
     return;
   }
   page.innerHTML = `<div class="view v-${r.v}">${VIEWS[r.v](r.arg)}</div>`;
   const titles = { menu: 'Menu', stores: 'Stores', blog: 'Journal', product: bySlug(r.arg)?.name, post: POSTS.find((p) => p.slug === r.arg)?.title };
   document.title = `${titles[r.v] || ''} — KOI Thé Bangladesh`;
-  window.scrollTo(0, 0);
+  scrollTop();
   AFTER[r.v]?.(page, r.arg);
   reveal(page);
 }
