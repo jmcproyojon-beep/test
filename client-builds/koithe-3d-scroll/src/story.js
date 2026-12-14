@@ -24,7 +24,7 @@ function sequence(canvas, name, count) {
   const imgs = new Array(count);
   let want = 0, drawn = null, started = false, dead = false;
   const map = { s: 1, ox: 0, oy: 0 };
-  const src = (i) => `media/${name}/${String(i + 1).padStart(3, '0')}.webp`;
+  const src = (i) => { const k = `${name}/${String(i + 1).padStart(3, '0')}.webp`; return (window.__MEDIA && window.__MEDIA[k]) || 'media/' + k; };
   const nearest = (i) => {
     if (imgs[i]) return imgs[i];
     for (let d = 1; d < count; d++) { if (imgs[i - d]) return imgs[i - d]; if (imgs[i + d]) return imgs[i + d]; }
