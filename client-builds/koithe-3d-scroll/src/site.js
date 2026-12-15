@@ -122,17 +122,42 @@ const footer = () => `<footer class="sitefoot" data-r>
   <div class="ft-bot"><span>Concept demo, a proposed redesign for KOI Thé Bangladesh. Not the official website. Menu and prices are examples.</span><span>Halal certified</span></div>
 </footer>`;
 
+// Refill art: a dim "empty" copy of the photo, and a full-colour copy that rises
+// from the bottom behind a sloshing wave edge while a stream pours in from above.
+export function fillArt(d, extra = '') {
+  const src = PHOTOS['product-' + d.img];
+  if (!src) return cupSVG(d);
+  const bubbles = Array.from({ length: 7 }, (_, k) => `<i style="--k:${k};--bx:${12 + ((k * 37) % 76)}%"></i>`).join('');
+  return `<div class="fill${extra}" style="--c:${d.tea}" data-fill>
+    <img class="fl-e" src="${src}" alt="" draggable="false">
+    <div class="fl-l"><img src="${src}" alt="${esc(d.name)}" draggable="false"><span class="fl-b">${bubbles}</span></div>
+    <i class="fl-p"></i><i class="fl-s"></i>
+  </div>`;
+}
+// (re)fill one art block; from = starting level 0..1
+export function refill(el, from = 0, dur = 2.2) {
+  if (!el) return;
+  el.style.setProperty('--dur', dur + 's');
+  el.classList.add('nt'); el.classList.remove('full', 'filling');
+  el.style.setProperty('--f', from);
+  void el.offsetWidth;
+  el.classList.remove('nt'); el.style.removeProperty('--f');
+  el.classList.add('full', 'filling');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('filling'), dur * 1000 + 700);
+}
+
 function card(d, i) {
   return `<article class="pcard" data-r style="--i:${i % 4}" data-fam="${d.fam}" data-slug="${d.slug}">
-    <a href="#/product/${d.slug}" class="pc-art" data-photo="${PHOTOS['product-' + d.img] || ''}" aria-label="${esc(d.name)}">
-      <div class="pc-glow" style="--c:${d.tea}"></div>${cupSVG(d)}
+    <a href="#/product/${d.slug}" class="pc-art" aria-label="${esc(d.name)}">
+      ${fillArt(d)}
       ${d.tag ? `<span class="tag">${d.tag}</span>` : ''}
+      <span class="pc-view">View drink <b>→</b></span>
     </a>
     <div class="pc-b">
       <div class="pc-fam">${d.fam}</div>
       <h3 class="fname"><a href="#/product/${d.slug}">${fname(d.name)}</a></h3>
       <div class="pc-zh">${d.zh}</div>
-      <div class="pc-r"><span class="price">${tk(d.price)}</span><button class="add" data-quick="${d.slug}" aria-label="Quick add ${esc(d.name)}">+</button></div>
+      <div class="pc-r"><span class="price"><small>from</small>${tk(d.price)}</span><button class="add" data-quick="${d.slug}" aria-label="Quick add ${esc(d.name)}"><span class="a1"><b>+</b>Add</span><span class="a2">✓ Added</span></button></div>
     </div>
   </article>`;
 }
@@ -185,7 +210,8 @@ const VIEWS = {
       <div class="prod-art" style="--c:${d.tea}">
         <div class="ring r1"></div><div class="ring r2"></div>
         <div class="prod-cup" id="pcup">${cupSVG(d)}</div>
-        <div class="prod-glass" id="pglass"><img src="${PHOTOS['product-' + d.img] || ''}" alt="${esc(d.name)}"><i class="shine"></i></div>
+        <div class="prod-glass" id="pglass">${fillArt(d, ' big')}<i class="shine"></i></div>
+        <button class="refill-btn" id="refillBtn" type="button"><svg viewBox="0 0 24 24" width="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Refill</button>
         <div class="parts" aria-hidden="true">${[12, 84, 20, 78, 8, 90, 26, 70, 50].map((x, i) => `<i class="${i % 3 ? 'bn' : 'pr'}" style="--i:${i};--x:${x}%;--y:${[18, 22, 70, 64, 44, 46, 88, 86, 8][i]}%"></i>`).join('')}</div>
         <div class="zh-big">${d.zh}</div>
       </div>
@@ -301,7 +327,7 @@ function filterCards(cards, test, emptyEl) {
   let shown = 0;
   cards.forEach((c) => {
     const ok = test(c);
-    if (ok) { shown++; c.hidden = false; c.classList.remove('out'); c.style.setProperty('--i', (shown - 1) % 8); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); }
+    if (ok) { shown++; c.hidden = false; c.classList.remove('out'); c.style.setProperty('--i', (shown - 1) % 8); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); refill(c.querySelector('[data-fill]'), 0, 1.8); }
     else { c.classList.add('out'); c.hidden = true; }
   });
   if (emptyEl) emptyEl.hidden = shown > 0;
@@ -317,7 +343,9 @@ const AFTER = {
   },
   product(root, slug) {
     initStories(root);
-    requestAnimationFrame(() => setTimeout(() => root.querySelector('.prod-art')?.classList.add('poured'), 80));
+    const pf = root.querySelector('.prod-glass .fill');
+    requestAnimationFrame(() => setTimeout(() => { root.querySelector('.prod-art')?.classList.add('poured'); refill(pf, 0, 2.6); }, 120));
+    $('#refillBtn', root).addEventListener('click', () => refill(pf, 0.08, 2.2));
     const d = bySlug(slug) || MENU[0];
     const st = { size: 'Medium', sugar: '50%', ice: 'Normal', tops: new Set(d.pearls ? ['golden'] : []), qty: 1 };
     const extrasOf = () => (st.size.startsWith('Large') ? 60 : 0) + [...st.tops].reduce((s, id) => s + TOPPINGS.find((t) => t.id === id).price, 0);
@@ -334,11 +362,11 @@ const AFTER = {
     root.querySelectorAll('.seg').forEach((sg) => sg.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       sg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      const g = sg.dataset.g.toLowerCase(); st[g] = b.dataset.v; redraw();
+      const g = sg.dataset.g.toLowerCase(); st[g] = b.dataset.v; redraw(); refill(pf, 0.45, 1.3);
     }));
     $('.tops-sel', root).addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      const id = b.dataset.t; st.tops.has(id) ? st.tops.delete(id) : st.tops.add(id); b.classList.toggle('on'); redraw();
+      const id = b.dataset.t; st.tops.has(id) ? st.tops.delete(id) : st.tops.add(id); b.classList.toggle('on'); redraw(); refill(pf, 0.55, 1.2);
     });
     root.querySelectorAll('[data-pq]').forEach((b) => b.addEventListener('click', () => { st.qty = Math.max(1, Math.min(20, st.qty + +b.dataset.pq)); redraw(); }));
     $('#addBtn').addEventListener('click', (e) => {
@@ -375,7 +403,13 @@ const AFTER = {
 let io;
 function reveal(root) {
   io?.disconnect();
-  io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); e.target.querySelector?.('svg.cup')?.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in'); e.target.querySelector?.('svg.cup')?.classList.add('in');
+    const f = e.target.querySelector?.('[data-fill]');
+    if (f && !f.classList.contains('full')) setTimeout(() => refill(f, 0, 2.2), 180 + (+getComputedStyle(e.target).getPropertyValue('--i') || 0) * 140);
+    io.unobserve(e.target);
+  }), { threshold: 0.18, rootMargin: '0px 0px -30px 0px' });
   $$('[data-r], .split', root).forEach((el) => io.observe(el));
   // optional real photos: drop files into ./images/ next to index.html and they replace the illustrations
   $$('[data-photo]', root).forEach((el) => { const src = el.dataset.photo, img = new Image(); img.onload = () => { el.style.setProperty('--ph', `url("${src}")`); el.classList.add('has-photo'); }; img.src = src; });
@@ -383,6 +417,8 @@ function reveal(root) {
     const art = c.querySelector('.pc-art');
     c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; art.style.transform = `perspective(700px) rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`; art.style.setProperty('--mx', (x + 0.5) * 100 + '%'); art.style.setProperty('--my', (y + 0.5) * 100 + '%'); });
     c.addEventListener('pointerleave', () => { art.style.transform = ''; });
+    // hover tops the drink up again (at most every 3s per card)
+    c.addEventListener('pointerenter', () => { const f = c.querySelector('[data-fill]'); if (!f || !f.classList.contains('full') || f.classList.contains('filling') || Date.now() - (f._h || 0) < 3000) return; f._h = Date.now(); refill(f, 0.5, 1.1); });
   });
 }
 
@@ -441,6 +477,8 @@ document.addEventListener('click', (e) => {
   const q = e.target.closest('[data-quick]');
   if (q) {
     e.preventDefault(); const d = bySlug(q.dataset.quick);
+    q.classList.add('done'); clearTimeout(q._t); q._t = setTimeout(() => q.classList.remove('done'), 1600);
+    refill(q.closest('.pcard')?.querySelector('[data-fill]'), 0.3, 1.1);
     addToCart({ key: d.slug + '|default', slug: d.slug, name: d.name, opts: 'Medium · Sugar 50% · Normal ice' + (d.pearls ? ' · Golden Bubble' : ''), price: d.price, extras: d.pearls ? 40 : 0, qty: 1, pearls: d.pearls, foam: d.foam, ice: 3 }, q);
     return;
   }
