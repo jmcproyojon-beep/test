@@ -136,6 +136,7 @@ function silhouette(c, cx, cy, s, k, { label = '', col = 'rgba(15,20,35,0.92)', 
   c.restore(); if (label) chip(c, label, cx, cy + 200 * s + 40, k, { fill: CREAM, size: 38 });
 }
 function speech(c, s, x, y, w, k, { fill = '#FFFFFF', col = INK, size = 46, tail = 'bl' } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Liberation Sans", "Noto Color Emoji"`; const tw = Math.min(w, c.measureText(s).width + 60), h = size * 1.9; c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 20; rr(c, -tw / 2, -h / 2, tw, h, h / 2, fill); c.beginPath(); const tx = tail === 'bl' ? -tw / 4 : tw / 4; c.moveTo(tx - 20, h / 2 - 4); c.lineTo(tx + (tail === 'bl' ? -30 : 30), h / 2 + 40); c.lineTo(tx + 24, h / 2 - 4); c.fill(); c.shadowColor = 'transparent'; txt(c, s, 0, 2, { size, col }); c.restore(); }
+function logo(c, x, y, w, k, { plate = true } = {}) { const L = IMG.logo; if (!L || k <= 0) return; c.save(); c.translate(x, y); c.scale(eBack(k), eBack(k)); const h = w * L.naturalHeight / L.naturalWidth; if (plate) { c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 30; rr(c, -w / 2 - 20, -h / 2 - 20, w + 40, h + 40, 30, '#FFFFFF'); c.shadowColor = 'transparent'; } c.drawImage(L, -w / 2, -h / 2, w, h); c.restore(); }
 const bn = (n) => String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 function split(c) { c.fillStyle = YEL2; c.fillRect(W / 2 - 4, 0, 8, H); }
 async function half(c, key, t, t0, left, grade = 0.3, o = {}) { const f = await clipFrame(key, Math.max(0, t - t0) + (o.off || 0)); cover(c, f, left ? 0 : W / 2, 0, W / 2, H, seg(t, t0, t0 + 6), { z0: 1.0, z1: 1.1 }); c.fillStyle = `rgba(5,7,13,${grade})`; c.fillRect(left ? 0 : W / 2, 0, W / 2, H); }
@@ -153,14 +154,16 @@ async function s1(c, t) {
     adCard(c, W / 2, 920, 900, 300, seg(t, C(2) + 1.0, C(2) + 1.4), { emo: '🌿', head: '১০০% ন্যাচারাল', sub: 'আজই অর্ডার করুন', col: '#1E9E6A', rot: 0.03 });
     stampFx(c, 'একটাই প্রতিশ্রুতি', W / 2, 1300, seg(t, C(2) + 2.0, C(2) + 2.3), { col: YEL2, size: 70 }); return;
   }
-  await bgClip(c, 'street', t, C(3), 0.45); sirens(c, t, seg(t, C(3) + 1.5, C(3) + 2));
-  title(c, 'অনলাইন বিজ্ঞাপনের সেই "বড় ভাই"', 'এবার অফিসে…', 420, t, C(3) + 0.2, { size: 84 });
-  chip(c, '🚨 ভোক্তা অধিকার হাজির', W / 2, 1260, seg(t, C(3) + 2.2, C(3) + 2.6), { fill: NRED, col: '#FFFFFF', size: 64 }); impact(t, C(3) + 2.2, 14);
+  await bgClip(c, 'street', t, C(3), 0.5); sirens(c, t, seg(t, C(3) + 1.5, C(3) + 2));
+  personCard(c, 'person_a2', W / 2, 900, 520, 640, seg(t, C(3) + 0.3, C(3) + 0.8), { rot: -0.03, o: { z0: 1.0, z1: 1.0, fy0: 0.35, fy1: 0.35 }, label: 'বিজ্ঞাপনের পরিচিত মুখ' });
+  title(c, 'অনলাইন বিজ্ঞাপনের সেই "বড় ভাই"', 'এবার অফিসে…', 360, t, C(3) + 0.2, { size: 84 });
+  chip(c, '🚨 ভোক্তা অধিকার হাজির', W / 2, 1360, seg(t, C(3) + 2.2, C(3) + 2.6), { fill: NRED, col: '#FFFFFF', size: 64 }); impact(t, C(3) + 2.2, 14);
 }
 // ---------------------------------------------------------------- SCENE 2 · the raid
 async function s2(c, t) {
   if (t < C(5)) {
-    await bgClip(c, 'aerial', t, C(4), 0.4, { z0: 1.0, z1: 1.2 }); sirens(c, t, 0.6);
+    await bgClip(c, 'uR_wide', t, C(4), 0.35, { z0: 1.0, z1: 1.1 }); sirens(c, t, 0.35); logo(c, 900, 200, 180, seg(t, C(4) + 0.6, C(4) + 1.0));
+    txt(c, 'অভিযানের ভিডিও · TikTok @unknownpersondhaka', W / 2, 1560, { size: 28, col: '#DDD', w: 600, a: seg(t, C(4), C(4) + 0.5) });
     title(c, '📍 কারওয়ান বাজার, ঢাকা', 'ন্যাচারোর অফিসে অভিযান', 420, t, C(4) + 0.1, { size: 80 });
     chip(c, 'জাতীয় ভোক্তা-অধিকার সংরক্ষণ অধিদপ্তর', W / 2, 1300, seg(t, C(4) + 1.6, C(4) + 2.0), { fill: CREAM, size: 40 }); return;
   }
@@ -171,25 +174,22 @@ async function s2(c, t) {
     if (t > C(6)) { chip(c, 'মুখে বলা: খাবার', W * 0.25, 1240, seg(t, C(6) + 0.2, C(6) + 0.6), { fill: CREAM, size: 40 }); chip(c, 'প্রেসক্রিপশনে: ইউনানি ওষুধ', W * 0.75, 1240, seg(t, C(6) + 1.4, C(6) + 1.8), { fill: CREAM, size: 34 }); }
     return;
   }
-  if (t < C(8)) { await bgClip(c, 'writing', t, C(7), 0.4); title(c, '', 'লাইসেন্স দেখাতে পারেনি', 420, t, C(7) + 0.1, { size: 80 }); stampFx(c, 'লাইসেন্স ✗', W / 2, 1000, seg(t, C(7) + 1.2, C(7) + 1.5), { size: 110 }); impact(t, C(7) + 1.4, 14); return; }
+  if (t < C(8)) { await bgClip(c, 'uR_mid', t, C(7), 0.45); title(c, '', 'লাইসেন্স দেখাতে পারেনি', 420, t, C(7) + 0.1, { size: 80 }); stampFx(c, 'লাইসেন্স ✗', W / 2, 1000, seg(t, C(7) + 1.2, C(7) + 1.5), { size: 110 }); impact(t, C(7) + 1.4, 14); return; }
   await bgClip(c, 'stamp', t, C(8), 0.35); stampFx(c, 'কারণ দর্শানোর নোটিশ', W / 2, 860, seg(t, C(8) + 0.6, C(8) + 0.9), { size: 78, rot: -0.08 }); impact(t, C(8) + 0.85, 18);
   txt(c, '(শোকজ · অভিযোগ প্রমাণিত নয়)', W / 2, 1060, { size: 40, a: seg(t, C(8) + 1.5, C(8) + 1.9), stroke: INK, sw: 8 });
 }
 // ---------------------------------------------------------------- SCENE 3 · the "waz" during the raid (symbolic silhouettes only)
 async function s3(c, t) {
   if (t < C(10)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); txt(c, 'কিন্তু…', W / 2, 800, { size: 120, col: YEL2, a: seg(t, C(9), C(9) + 0.4) }); txt(c, 'সবচেয়ে আলোচিত মুহূর্ত 👀', W / 2, 980, { size: 70, a: seg(t, C(9) + 0.8, C(9) + 1.2) }); return; }
-  await bgClip(c, 'writing', t, C(10), 0.75, { off: 3 });
-  const off = silhouette, k10 = seg(t, C(10) + 0.1, C(10) + 0.5);
-  silhouette(c, 270, 1000, 0.9, k10, { label: 'সহকারী পরিচালক', suit: false, col: 'rgba(20,40,80,0.95)' });
-  if (t < C(11)) { title(c, 'অভিযান চালাচ্ছিলেন', 'আব্দুল জব্বার মন্ডল', 380, t, C(10) + 0.2, { size: 84 }); txt(c, 'ভোক্তা অধিকার', W / 2, 500, { size: 44, a: seg(t, C(10) + 0.8, C(10) + 1.2), col: YEL2 }); return; }
-  silhouette(c, 800, 1040, 1.0, seg(t, C(11) + 0.2, C(11) + 0.6), { label: 'ন্যাচারোর সিওও', col: 'rgba(25,25,30,0.95)' });
-  txt(c, 'প্রতীকী ছবি', 150, 130, { size: 30, col: '#CCC', w: 600 });
-  if (t < C(12)) { title(c, 'তাঁর সামনেই শুরু', 'রীতিমতো ওয়াজ 🎤', 380, t, C(11) + 0.2, { size: 84 }); for (let i = 0; i < 4; i++) speech(c, ['…', 'শোনেন…', 'আসলে কী…', 'বুঝলেন?'][i], 740 + (i % 2) * 60, 640 - i * 0 + i * -10 + (i * 70), 360, seg(t, C(11) + 1.2 + i * 0.6, C(11) + 1.5 + i * 0.6), { tail: 'br', size: 40 }); return; }
-  if (t < C(13)) { title(c, '', 'বারবার থামতে বলা হলো', 300, t, C(12) + 0.1, { size: 76 }); for (let i = 0; i < 3; i++) speech(c, 'থামুন ✋', 300, 740 - i * 0 + i * 80 - 80, 360, seg(t, C(12) + 0.4 + i * 0.7, C(12) + 0.7 + i * 0.7), { fill: YEL2 }); speech(c, 'বলতে দিন…', 790, 700, 420, seg(t, C(12) + 1.2, C(12) + 1.5), { tail: 'br' }); return; }
+  if (t < C(11)) { await bgClip(c, 'uR_wide', t, C(10), 0.7, { off: 4 }); personCard(c, 'person_b', W / 2, 960, 640, 560, seg(t, C(10) + 0.1, C(10) + 0.5), { rot: -0.02, o: { z0: 1.0, z1: 1.0, fx0: 0.5, fx1: 0.5, fy0: 0.4, fy1: 0.4 }, label: 'সহকারী পরিচালক · ভোক্তা অধিকার' }); title(c, 'অভিযান চালাচ্ছিলেন', 'আব্দুল জব্বার মন্ডল', 380, t, C(10) + 0.2, { size: 84 }); return; }
+  await bgClip(c, 'uR_talk', t, C(11), 0.2);
+  txt(c, 'অভিযানের ভিডিও থেকে', 200, 120, { size: 30, col: '#EEE', w: 600 });
+  if (t < C(12)) { title(c, 'তাঁর সামনেই শুরু', 'রীতিমতো ওয়াজ 🎤', 380, t, C(11) + 0.2, { size: 84 }); return; }
+  if (t < C(13)) { title(c, '', 'বারবার থামতে বলা হলো', 300, t, C(12) + 0.1, { size: 76 }); for (let i = 0; i < 3; i++) speech(c, 'থামুন ✋', 300, 640 + i * 110, 360, seg(t, C(12) + 0.4 + i * 0.7, C(12) + 0.7 + i * 0.7), { fill: YEL2 }); return; }
   // his argument: a thousand years
   if (t < C(14)) { await bgClip(c, 'clock', t, C(13), 0.35, { speed: 3 }); const n = Math.floor(eIO(seg(t, C(13) + 0.3, E(13))) * 1000); txt(c, bn(n), W / 2, 900, { size: 220, col: '#FFFFFF', shadow: 30, stroke: INK, sw: 12 }); txt(c, 'বছর বাঁচতেন?!', W / 2, 1080, { size: 80, col: YEL2, stroke: INK, sw: 10 }); title(c, 'তাঁর যুক্তি', '"তাবে-তাবেঈনরা নাকি…"', 360, t, C(13) + 0.1, { size: 70 }); return; }
   if (t < C(15)) { await bgClip(c, 'herbs', t, C(14), 0.4, { off: 4 }); title(c, '"কারণ তাঁরা"', 'প্রকৃতি থেকে ওষুধ নিতেন 🌿', 420, t, C(14) + 0.1, { size: 74 }); return; }
-  await bgClip(c, 'capsules', t, C(15), 0.4, { off: 3 }); title(c, '"আর আমরাও তো"', 'ন্যাচারাল জিনিসই বেচি!', 420, t, C(15) + 0.1, { size: 80 });
+  await bgClip(c, 'uR_end', t, C(15), 0.35); title(c, '"আর আমরাও তো"', 'ন্যাচারাল জিনিসই বেচি!', 420, t, C(15) + 0.1, { size: 80 });
 }
 // ---------------------------------------------------------------- SCENE 4 · fact check
 async function s4(c, t) {
@@ -201,7 +201,8 @@ async function s4(c, t) {
   if (t > C(19)) { txt(c, '১০০০ বছর', W / 2, 520, { size: 130, col: '#FFFFFF' }); const x = seg(t, C(19) + 0.4, C(19) + 0.8); if (x > 0) { c.save(); c.strokeStyle = NRED; c.lineWidth = 22; c.lineCap = 'round'; c.beginPath(); c.moveTo(240, 440); c.lineTo(lerp(240, 840, x), lerp(440, 600, x)); c.moveTo(840, 440); c.lineTo(lerp(840, 240, x), lerp(440, 600, x)); c.stroke(); c.restore(); impact(t, C(19) + 0.8, 14); } }
   else title(c, 'ফ্যাক্ট চেক', 'কে তাবেঈ, কে তাবে-তাবেঈ?', 420, t, C(17), { size: 66 });
   if (t > C(20)) { c.fillStyle = `rgba(5,7,13,${0.85 * seg(t, C(20), C(20) + 0.4)})`; c.fillRect(0, 0, W, H); txt(c, 'ভুল তথ্য', W / 2, 760, { size: 120, col: NRED, sc: pop(t, C(20) + 0.2) }); txt(c, '+ পুরো আত্মবিশ্বাস 😎', W / 2, 920, { size: 76, a: seg(t, C(20) + 1.6, C(20) + 2.0) }); }
-  if (t > C(21)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); silhouette(c, 300, 1000, 0.8, 1, { label: 'সিইও · চুপ 🤐', col: 'rgba(60,60,70,0.9)' }); silhouette(c, 790, 980, 0.95, 1, { label: 'সিওও · ভুল মানলেন না', col: 'rgba(25,25,30,0.95)' }); txt(c, 'প্রতীকী ছবি', 150, 130, { size: 30, col: '#CCC', w: 600 }); }
+  if (t > C(21)) { const f = await clipFrame('uR_talk', 8 + t - C(21)); cover(c, f, W / 2, 0, W / 2, H, 0, { z0: 1.2, z1: 1.2, fx0: 0.45, fx1: 0.45 }); c.fillStyle = INK; c.fillRect(0, 0, W / 2, H); cover(c, IMG.person_a2, 0, 0, W / 2, H, seg(t, C(21), E(21)), { z0: 1.0, z1: 1.06, fx0: 0.45, fx1: 0.45, fy0: 0.4, fy1: 0.38 }); split(c);
+    chip(c, 'সিইও · চুপ 🤐', W * 0.25, 1240, seg(t, C(21) + 0.2, C(21) + 0.6), { fill: CREAM, size: 44 }); chip(c, 'সিওও · ভুল মানলেন না', W * 0.75, 1240, seg(t, C(21) + 1.6, C(21) + 2.0), { fill: NRED, col: '#FFFFFF', size: 36 }); }
 }
 // ---------------------------------------------------------------- SCENE 5 · the real objection
 async function s5(c, t) {
@@ -230,7 +231,7 @@ async function s6(c, t) {
 }
 // ---------------------------------------------------------------- SCENE 7 · advice
 async function s7(c, t) {
-  if (t < C(38)) { await bgClip(c, 'aerial', t, C(37), 0.45, { off: 4 }); title(c, '', 'ন্যাচারোর প্রতি একটা পরামর্শ 💡', 860, t, C(37) + 0.1, { size: 72 }); return; }
+  if (t < C(38)) { await bgClip(c, 'aerial', t, C(37), 0.5, { off: 4 }); logo(c, W / 2, 760, 420, seg(t, C(37) + 0.1, C(37) + 0.5)); title(c, '', 'ন্যাচারোর প্রতি একটা পরামর্শ 💡', 1160, t, C(37) + 0.3, { size: 72 }); return; }
   if (t < C(39)) { await bgClip(c, 'honey', t, C(38), 0.35, { off: 5 }); title(c, 'খাবারেই আপনাদের সুনাম', 'সেটাই করুন 🍯', 380, t, C(38) + 0.1, { size: 86, col: YEL2 }); return; }
   if (t < C(40)) { await bgClip(c, 'stamp', t, C(39), 0.4, { off: 5 }); title(c, 'শক্তিবর্ধক বেচতেই যদি হয়', 'আইন মেনে বেচুন ⚖️', 380, t, C(39) + 0.1, { size: 84 }); stampFx(c, 'লাইসেন্স ✓', W / 2, 1100, seg(t, C(39) + 1.4, C(39) + 1.7), { col: '#1E9E6A', size: 96 }); return; }
   await bgClip(c, 'boats', t, C(40), 0.3);
@@ -244,7 +245,7 @@ async function s8(c, t) {
   speech(c, 'আপনার কী মনে হয়? 🤔', W / 2, 760, 900, seg(t, C(41) + 0.1, C(41) + 0.5), { size: 70 });
   chip(c, '👇 কমেন্টে জানান', W / 2, 1000, seg(t, C(41) + 0.8, C(41) + 1.2), { fill: NRED, col: '#FFFFFF', size: 64 });
   emoji(c, '💬', W / 2 + Math.sin(t * 5) * 30, 1200, 140, seg(t, C(41) + 1.0, C(41) + 1.4));
-  const cr = seg(t, DUR - 1.6, DUR - 1.2); if (cr > 0) { c.fillStyle = `rgba(5,7,13,${0.8 * cr})`; c.fillRect(0, 0, W, H); txt(c, 'সূত্র: বাংলা টিভি, NPB News, দিনাজপুর টিভি', W / 2, 900, { size: 38, a: cr }); txt(c, 'ভিডিও: Pexels · চরিত্রগুলো প্রতীকী', W / 2, 960, { size: 34, a: cr, col: '#AAB' }); }
+  const cr = seg(t, DUR - 1.6, DUR - 1.2); if (cr > 0) { c.fillStyle = `rgba(5,7,13,${0.8 * cr})`; c.fillRect(0, 0, W, H); txt(c, 'সূত্র: বাংলা টিভি, NPB News, দিনাজপুর টিভি', W / 2, 900, { size: 38, a: cr }); txt(c, 'অভিযানের ভিডিও: TikTok @unknownpersondhaka · স্টক: Pexels', W / 2, 960, { size: 34, a: cr, col: '#AAB' }); }
 }
 
 // ---------------------------------------------------------------- captions (bold white, black outline; key terms in gold)

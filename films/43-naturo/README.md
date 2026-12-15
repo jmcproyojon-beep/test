@@ -5,8 +5,10 @@ footage, Bangladeshi where available (Dhaka streets and aerials, river boats, a 
 with ad cards, siren lights, stamps («লাইসেন্স ✗», «কারণ দর্শানোর নোটিশ»), a fact-check staircase
 (সাহাবি → তাবেঈ → তাবে-তাবেঈ) and captions with key words in yellow.
 
-- The official, the COO and the CEO appear only as labelled symbolic silhouettes ("প্রতীকী ছবি"), never a likeness;
-  no company logo is reproduced. The show-cause notice is shown as a notice, not as proof of wrongdoing.
+- v2 uses the client's media: the raid clip (TikTok @unknownpersondhaka, watermark kept), the Naturo logo, two photos
+  of Naturo's CEO and one of Assistant Director Abdul Jabbar Mondol (identities confirmed by the client). The COO is
+  shown only through the raid footage, unlabelled. No face appears on the skin-colour line. The show-cause notice is
+  shown as a notice, not as proof of wrongdoing.
 - The recording reads the doc title, recording notes and four scene headers aloud; `timing.py` cuts them.
 - Music + SFX synthesised in `audio.py`. Credits: `CREDITS.txt`.
 
