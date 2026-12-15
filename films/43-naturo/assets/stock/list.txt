@@ -1,0 +1,20 @@
+phone|https://videos.pexels.com/video-files/38410501/16310021_1080_1920_25fps.mp4|Hamim Rony|https://www.pexels.com/video/scrolling-through-social-media-on-smartphone-38410501/
+honey|https://videos.pexels.com/video-files/8802327/8802327-hd_1080_1920_30fps.mp4|Mike Jones|https://www.pexels.com/video/person-getting-honey-from-the-jar-8802327/
+herbs|https://videos.pexels.com/video-files/7793204/7793204-hd_1080_1920_30fps.mp4|Monstera Production|https://www.pexels.com/video/dried-herb-7793204/
+dhaka|https://videos.pexels.com/video-files/37319662/15806962_1080_1920_60fps.mp4|Somogro Bangladesh|https://www.pexels.com/video/bustling-city-street-with-traffic-and-overpass-37319662/
+aerial|https://videos.pexels.com/video-files/39359527/16754122_1080_1920_24fps.mp4|Emrul Kausar Emon|https://www.pexels.com/video/aerial-view-of-dhaka-city-skyline-39359527/
+capsules|https://videos.pexels.com/video-files/7615436/7615436-hd_1080_1920_30fps.mp4|Nataliya Vaitkevich|https://www.pexels.com/video/capsules-and-herbal-supplements-7615436/
+writing|https://videos.pexels.com/video-files/7821798/7821798-hd_1080_1920_30fps.mp4|RDNE Stock project|https://www.pexels.com/video/person-writing-on-paper-7821798/
+stamp|https://videos.pexels.com/video-files/6863499/6863499-hd_1080_1920_30fps.mp4|Nataliya Vaitkevich|https://www.pexels.com/video/person-stamping-on-pink-paper-6863499/
+clock|https://videos.pexels.com/video-files/7034335/7034335-hd_1080_1920_25fps.mp4|Tima Miroshnichenko|https://www.pexels.com/video/close-up-of-clock-hands-7034335/
+market|https://videos.pexels.com/video-files/37540014/15906193_1080_1920_25fps.mp4|Kaji Rimon|https://www.pexels.com/video/bustling-market-scene-with-street-vendor-37540014/
+shelf|https://videos.pexels.com/video-files/7754395/7754395-hd_1080_1920_30fps.mp4|RDNE Stock project|https://www.pexels.com/video/beauty-products-on-shelves-7754395/
+elephant|https://videos.pexels.com/video-files/40822181/17442238_1080_1920_30fps.mp4|Ahmet Yüksek|https://www.pexels.com/video/elephant-calf-resting-in-sunny-zoo-enclosure-40822181/
+order|https://videos.pexels.com/video-files/6613681/6613681-hd_1080_1920_25fps.mp4|Mikhail Nilov|https://www.pexels.com/video/person-using-smartphone-while-holding-credit-card-6613681/
+book|https://videos.pexels.com/video-files/34286868/14526104_1080_1920_30fps.mp4|Ebahir|https://www.pexels.com/video/hand-picking-a-book-from-library-shelf-34286868/
+doctor|https://videos.pexels.com/video-files/5998395/5998395-hd_1080_1920_30fps.mp4|Pavel Danilyuk|https://www.pexels.com/video/a-lady-doctor-writing-a-prescription-drugs-5998395/
+consult|https://videos.pexels.com/video-files/7579840/7579840-hd_1080_2048_25fps.mp4|cottonbro studio|https://www.pexels.com/video/patient-having-consultation-to-the-doctor-7579840/
+street|https://videos.pexels.com/video-files/38078705/16165450_1080_1920_60fps.mp4|Somogro Bangladesh|https://www.pexels.com/video/busy-urban-street-with-traffic-in-tall-city-buildings-38078705/
+boats|https://videos.pexels.com/video-files/39044226/16614429_1080_1920_30fps.mp4|Abdul Kader Nahid|https://www.pexels.com/video/traditional-boats-on-river-with-ferry-39044226/
+haat|https://videos.pexels.com/video-files/31407043/13399653_1080_1920_30fps.mp4|Somogro Bangladesh|https://www.pexels.com/video/aerial-view-of-riverbank-market-in-bangladesh-31407043/
+dustreet|https://videos.pexels.com/video-files/39558308/16857512_1080_1920_30fps.mp4|Kowsar Ahmed|https://www.pexels.com/video/bustling-street-life-near-dhaka-university-39558308/

@@ -1,0 +1,282 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Anek'; src: url('assets/fonts/anek.woff2') format('woff2'); font-weight: 100 900; }
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="cues.js"></script>
+<script src="assets/media/manifest.js"></script>
+<script type="module">
+// 43-naturo — «ন্যাচারো, ভোক্তা অধিকার আর 'হাজার বছর বাঁচা'» (9:16). A news-commentary explainer on real Pexels footage
+// (Bangladeshi streets, rivers and markets where possible) with ad cards, stamps, fact-check graphics and captions.
+// The people in the story appear only as symbolic silhouettes with role labels, never as a likeness.
+const W = 1080, H = 1920, FPS = 30;
+const CUES = window.CUES, C = (i) => CUES[i - 1].t0, E = (i) => CUES[i - 1].t1;
+const DUR = window.FILM_DUR, MAN = window.MEDIA || {};
+window.DEMO = { width: W, height: H, fps: FPS, duration: DUR };
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+for (const w of [500, 700, 800]) await document.fonts.load(`${w} 60px Anek`, 'ন্যাচারো ভোক্তা অধিকার ০১২৩ তাবেঈ');
+await document.fonts.load('60px "Noto Color Emoji"', '🚨🍯');
+await document.fonts.ready;
+
+// ---------------------------------------------------------------- media (images + pre-extracted clip frames)
+const IMG = {};
+const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+for (const [k, f] of Object.entries(MAN.images || {})) IMG[k] = await loadImg('assets/' + f);
+const FR = {};                                   // clip frame cache: key/index → Image
+async function clipFrame(key, t) {                // a looping clip, t seconds into it
+  const c = MAN.clips?.[key]; if (!c) return null;
+  const i = Math.floor(((t % c.dur) + c.dur) % c.dur * c.fps) % c.n + 1, id = key + '/' + i;
+  if (!(id in FR)) FR[id] = await loadImg(`assets/clips/${key}/${String(i).padStart(4, '0')}.jpg`);
+  return FR[id];
+}
+
+// ---------------------------------------------------------------- palette + helpers
+const NAVY = '#0B1226', INK = '#05070D', GOLD = '#E7C46A', GOLD2 = '#B8892E', CREAM = '#FFF6E2', EMER = '#1E9E6A', PEARL = '#F2EDE4', RED = '#D7263D', ROSE = '#F4A7B9';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3), eIO = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x, s = 1.6) => { x = clamp(x); const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const pop = (t, t0, d = 0.4) => eBack(seg(t, t0, t0 + d));
+function rr(c, x, y, w, h, r, fill, stroke, lw = 4) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function txt(c, s, x, y, { size = 60, w = 800, col = CREAM, align = 'center', a = 1, stroke, sw = 10, rot = 0, sc = 1, shadow = 0, font = 'Anek' } = {}) {
+  if (a <= 0 || sc <= 0) return;
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.font = `${w} ${size}px ${font}, "Liberation Sans", "Noto Color Emoji"`; c.textAlign = align; c.textBaseline = 'middle';
+  if (shadow) { c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = shadow; c.shadowOffsetY = shadow / 3; }
+  if (stroke) { c.lineJoin = 'round'; c.lineWidth = sw; c.strokeStyle = stroke; c.strokeText(s, 0, 0); }
+  c.fillStyle = col; c.fillText(s, 0, 0); c.restore();
+}
+function emoji(c, e, x, y, size, a = 1, rot = 0) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.font = `${size}px "Noto Color Emoji"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 0, 0); c.restore(); }
+// draw an image cover-fitted into a rect, with a Ken Burns move: k 0→1 runs zoom z0→z1 and focus (fx0,fy0)→(fx1,fy1)
+function cover(c, img, x, y, w, h, k = 0, { z0 = 1.05, z1 = 1.18, fx0 = 0.5, fy0 = 0.5, fx1 = 0.5, fy1 = 0.5, a = 1 } = {}) {
+  c.save(); c.globalAlpha *= a; c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (!img) { const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#22304F'); g.addColorStop(1, '#3A2B4F'); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore(); return; }
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, z = lerp(z0, z1, k), s = Math.max(w / iw, h / ih) * z;
+  const fx = lerp(fx0, fx1, k), fy = lerp(fy0, fy1, k), dw = iw * s, dh = ih * s;
+  const ox = clamp(x + w / 2 - fx * dw, x + w - dw, x), oy = clamp(y + h / 2 - fy * dh, y + h - dh, y);
+  c.drawImage(img, ox, oy, dw, dh); c.restore();
+}
+// a full-screen photo or clip background with a dark grade for legibility
+function bg(c, img, k, o = {}, grade = 0.35) { cover(c, img, 0, 0, W, H, k, o); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(5,7,13,${grade + 0.15})`); g.addColorStop(0.45, `rgba(5,7,13,${grade * 0.4})`); g.addColorStop(1, `rgba(5,7,13,${grade + 0.45})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+// a framed print (magazine cut-out): white border, drop shadow, slight tilt; enters with a pop
+function print(c, img, cx, cy, w, h, k, { rot = 0, kb = 0, o = {}, label = null, lcol = GOLD, border = 14, a = 1 } = {}) {
+  if (k <= 0 || a <= 0) return;
+  c.save(); c.globalAlpha *= a; c.translate(cx, cy); c.rotate(rot); const s = eBack(k); c.scale(s, s);
+  c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 40; c.shadowOffsetY = 18; rr(c, -w / 2 - border, -h / 2 - border, w + border * 2, h + border * 2, 6, '#FBF8F1'); c.shadowColor = 'transparent';
+  cover(c, img, -w / 2, -h / 2, w, h, kb, o);
+  if (label) { c.font = '800 44px Anek'; const lw = c.measureText(label).width + 50; rr(c, -lw / 2, h / 2 - 10, lw, 72, 10, lcol); txt(c, label, 0, h / 2 + 26, { size: 44, col: INK }); }
+  c.restore();
+}
+// gold zari line ornament
+function zari(c, x, y, w, t, a = 1) { if (a <= 0) return; c.save(); c.globalAlpha *= a; const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(231,196,106,0)'); g.addColorStop(0.5, GOLD); g.addColorStop(1, 'rgba(231,196,106,0)'); c.strokeStyle = g; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke(); for (let k = 0; k < 9; k++) { const px = x + w * (k + 0.5) / 9; c.fillStyle = GOLD; c.beginPath(); c.moveTo(px, y - 9); c.lineTo(px + 7, y); c.lineTo(px, y + 9); c.lineTo(px - 7, y); c.fill(); } const sx = x + ((t * 300) % (w + 200)) - 100; const sg = c.createRadialGradient(sx, y, 0, sx, y, 60); sg.addColorStop(0, 'rgba(255,255,255,0.9)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 60, y - 60, 120, 120); c.restore(); }
+function sparkle(c, x, y, s, t, a = 1) { const p = 0.5 + 0.5 * Math.sin(t * 6 + x); c.save(); c.globalAlpha *= a * p; c.translate(x, y); c.rotate(t * 0.8); c.fillStyle = '#FFFFFF'; c.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? s * 0.18 : s; c.lineTo(Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r); } c.fill(); c.restore(); }
+// headline block: kicker + big title, centred
+function title(c, kicker, big, y, t, t0, { col = CREAM, bcol = GOLD, size = 96, font = 'Anek', kfont = 'Anek' } = {}) {
+  const k = seg(t, t0, t0 + 0.45); if (k <= 0) return;
+  if (kicker) txt(c, kicker, W / 2, y - size * 0.85, { size: 40, col: bcol, a: k, w: 700, font: kfont });
+  txt(c, big, W / 2, y + (1 - eOut(k)) * 40, { size, col, a: k, shadow: 24, font });
+}
+function chip(c, s, x, y, k, { fill = GOLD, col = INK, size = 46, rot = 0 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Liberation Sans", "Noto Color Emoji"`; const w = c.measureText(s).width + 56; rr(c, -w / 2, -size * 0.8, w, size * 1.6, size * 0.8, fill); txt(c, s, 0, 2, { size, col }); c.restore(); }
+function flashFx(c, t, t0, a = 0.85) { const d = t - t0; if (d < 0 || d > 0.4) return; c.fillStyle = `rgba(255,255,255,${a * (1 - d / 0.4)})`; c.fillRect(0, 0, W, H); }
+let SHAKE = 0;
+function impact(t, t0, s = 18) { const d = t - t0; if (d >= 0 && d < 0.6) SHAKE = Math.max(SHAKE, s * Math.exp(-d * 7)); }
+
+// ---------------------------------------------------------------- shared: clip backgrounds, portrait cards
+// a full-screen clip background (real footage), started at t0, with a slow push-in and a dark grade
+async function bgClip(c, key, t, t0, grade = 0.35, o = {}) { const f = await clipFrame(key, Math.max(0, t - t0) * (o.speed || 1) + (o.off || 0)); bg(c, f, seg(t, t0, t0 + (o.len || 8)), { z0: o.z0 || 1.0, z1: o.z1 || 1.1, fx0: o.fx0 ?? 0.5, fx1: o.fx1 ?? 0.5, fy0: o.fy0 ?? 0.5, fy1: o.fy1 ?? 0.5 }, grade); }
+// a person card: the real photo when we have a free one, otherwise an illustrated silhouette with the name (the brief's fallback)
+function personCard(c, key, cx, cy, w, h, k, { rot = 0, label = '', kb = 0, o = {}, tone = '#2A3558' } = {}) {
+  if (IMG[key]) return print(c, IMG[key], cx, cy, w, h, k, { rot, kb, o, label });
+  if (k <= 0) return;
+  c.save(); c.translate(cx, cy); c.rotate(rot); const s = eBack(k); c.scale(s, s);
+  c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 40; c.shadowOffsetY = 18; rr(c, -w / 2 - 14, -h / 2 - 14, w + 28, h + 28, 6, '#FBF8F1'); c.shadowColor = 'transparent';
+  const g = c.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, tone); g.addColorStop(1, '#0B1226'); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h);
+  c.save(); c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.clip(); c.fillStyle = 'rgba(231,196,106,0.85)';
+  c.beginPath(); c.ellipse(0, -h * 0.12, w * 0.17, w * 0.21, 0, 0, 7); c.fill();                       // head
+  c.beginPath(); c.moveTo(-w * 0.13, -h * 0.12); c.quadraticCurveTo(-w * 0.3, h * 0.05, -w * 0.22, h * 0.2); c.lineTo(w * 0.22, h * 0.2); c.quadraticCurveTo(w * 0.3, h * 0.05, w * 0.13, -h * 0.12); c.fill(); // hair
+  c.beginPath(); c.moveTo(-w * 0.45, h / 2); c.quadraticCurveTo(-w * 0.4, h * 0.12, 0, h * 0.1); c.quadraticCurveTo(w * 0.4, h * 0.12, w * 0.45, h / 2); c.fill(); // shoulders
+  c.restore();
+  for (let i = 0; i < 6; i++) sparkle(c, -w / 2 + hash(i, key.length) * w, -h / 2 + hash(i, 3) * h * 0.5, 16, i * 1.7);
+  if (label) { c.font = '800 44px Anek'; const lw = c.measureText(label).width + 50; rr(c, -lw / 2, h / 2 - 10, lw, 72, 10, GOLD); txt(c, label, 0, h / 2 + 26, { size: 44, col: INK }); }
+  c.restore();
+}
+function gem(c, x, y, r, col, t, k, pearl = false) {
+  if (k <= 0) return; c.save(); c.translate(x, y); const s = eBack(k); c.scale(s, s);
+  c.shadowColor = pearl ? 'rgba(255,255,255,0.6)' : 'rgba(30,158,106,0.8)'; c.shadowBlur = 40;
+  if (pearl) { const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.6, PEARL); g.addColorStop(1, '#BDB3A3'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }
+  else { const g = c.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#5BE3A6'); g.addColorStop(0.5, col); g.addColorStop(1, '#0B5A3A'); c.fillStyle = g; c.beginPath(); for (let i = 0; i < 8; i++) c.lineTo(Math.cos(i * Math.PI / 4 + Math.PI / 8) * r, Math.sin(i * Math.PI / 4 + Math.PI / 8) * r * 1.2); c.closePath(); c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 4; c.stroke(); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(-r * 0.35, -r * 0.5, r * 0.3, r); }
+  c.shadowColor = 'transparent'; c.strokeStyle = GOLD; c.lineWidth = 6; c.beginPath(); c.arc(0, -r * 1.35, r * 0.25, 0, 7); c.stroke();
+  c.restore(); sparkle(c, x + r * 0.6, y - r * 0.6, 24, t, k);
+}
+// screen position of image pixel (px, py) under the same cover() transform
+function coverXY(img, x, y, w, h, k, { z0 = 1.05, z1 = 1.18, fx0 = 0.5, fy0 = 0.5, fx1 = 0.5, fy1 = 0.5 } = {}, px, py) {
+  const iw = img.naturalWidth, ih = img.naturalHeight, z = lerp(z0, z1, k), s = Math.max(w / iw, h / ih) * z, fx = lerp(fx0, fx1, k), fy = lerp(fy0, fy1, k), dw = iw * s, dh = ih * s;
+  const ox = clamp(x + w / 2 - fx * dw, x + w - dw, x), oy = clamp(y + h / 2 - fy * dh, y + h - dh, y); return [ox + px * s, oy + py * s];
+}
+function ring(c, x, y, r, k, col = GOLD) { if (k <= 0) return; c.save(); c.strokeStyle = col; c.lineWidth = 8; c.shadowColor = col; c.shadowBlur = 20; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); c.restore(); }
+// the client's landscape event footage as a news panel: blurred fill behind, the 16:9 frame sharp in the middle
+async function panelClip(c, key, t, t0, { y = 820, off = 0, tag = '' } = {}) {
+  const f = await clipFrame(key, Math.max(0, t - t0) + off); if (!f) return;
+  c.save(); c.filter = 'blur(28px) brightness(0.45)'; cover(c, f, -60, -60, W + 120, H + 120, 0, { z0: 1, z1: 1 }); c.restore();
+  const pw = 1040, ph = pw * 9 / 16, k = seg(t, t0, t0 + 0.4);
+  c.save(); c.translate(W / 2, y); c.scale(lerp(0.92, 1, eOut(k)), lerp(0.92, 1, eOut(k))); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 40; rr(c, -pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16, 10, GOLD); c.shadowColor = 'transparent';
+  cover(c, f, -pw / 2, -ph / 2, pw, ph, 0, { z0: 1, z1: 1 }); c.restore();
+  if (tag) chip(c, tag, 220, y - ph / 2 - 40, k, { fill: RED, col: '#FFFFFF', size: 34 });
+}
+// ---------------------------------------------------------------- local helpers: ad cards, stamps, silhouettes, bubbles
+const NRED = '#E63946', NBLUE = '#2D6BFF', YEL2 = '#FFD23F';
+function stampFx(c, s, x, y, k, { col = NRED, size = 96, rot = -0.12 } = {}) { if (k <= 0) return; const sc = lerp(2.2, 1, eOut(k)); c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.globalAlpha = clamp(k * 3); c.font = `800 ${size}px Anek, "Liberation Sans", "Noto Color Emoji"`; const w = c.measureText(s).width + 70; c.strokeStyle = col; c.lineWidth = 10; c.strokeRect(-w / 2, -size * 0.75, w, size * 1.5); txt(c, s, 0, 4, { size, col }); c.restore(); }
+function sirens(c, t, a = 1) { if (a <= 0) return; const p = Math.floor(t * 6) % 2; c.save(); c.globalAlpha = a * 0.45; const g1 = c.createRadialGradient(0, 0, 10, 0, 0, 900); g1.addColorStop(0, p ? NRED : 'rgba(230,57,70,0.2)'); g1.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g1; c.fillRect(0, 0, W, H); const g2 = c.createRadialGradient(W, 0, 10, W, 0, 900); g2.addColorStop(0, p ? 'rgba(45,107,255,0.2)' : NBLUE); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H); c.restore(); }
+function adCard(c, x, y, w, h, k, { emo, head, sub, col = '#FF7A00', rot = 0 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 30; rr(c, -w / 2, -h / 2, w, h, 26, '#FFFFFF'); c.shadowColor = 'transparent'; rr(c, -w / 2, -h / 2, w, 70, [26, 26, 0, 0], col); txt(c, 'Sponsored · বিজ্ঞাপন', -w / 2 + 24, -h / 2 + 36, { size: 28, col: '#FFFFFF', align: 'left', w: 600 }); emoji(c, emo, -w / 2 + 90, 20, 110); txt(c, head, 40, -10, { size: 50, col: INK }); if (sub) txt(c, sub, 40, 60, { size: 34, col: '#555', w: 600 }); c.restore(); }
+// a symbolic silhouette (never a real likeness) with a role label
+function silhouette(c, cx, cy, s, k, { label = '', col = 'rgba(15,20,35,0.92)', suit = true, a = 1 } = {}) {
+  if (k <= 0) return; c.save(); c.globalAlpha *= a; c.translate(cx, cy); const sc = s * eBack(k); c.scale(sc, sc); c.fillStyle = col;
+  c.beginPath(); c.ellipse(0, -230, 80, 96, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-230, 160); c.quadraticCurveTo(-220, -110, 0, -120); c.quadraticCurveTo(220, -110, 230, 160); c.closePath(); c.fill();
+  if (suit) { c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.moveTo(-34, -118); c.lineTo(0, -40); c.lineTo(34, -118); c.fill(); c.fillStyle = NRED; c.beginPath(); c.moveTo(-12, -100); c.lineTo(12, -100); c.lineTo(18, 40); c.lineTo(0, 70); c.lineTo(-18, 40); c.fill(); }
+  c.restore(); if (label) chip(c, label, cx, cy + 200 * s + 40, k, { fill: CREAM, size: 38 });
+}
+function speech(c, s, x, y, w, k, { fill = '#FFFFFF', col = INK, size = 46, tail = 'bl' } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(eBack(k), eBack(k)); c.font = `800 ${size}px Anek, "Liberation Sans", "Noto Color Emoji"`; const tw = Math.min(w, c.measureText(s).width + 60), h = size * 1.9; c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 20; rr(c, -tw / 2, -h / 2, tw, h, h / 2, fill); c.beginPath(); const tx = tail === 'bl' ? -tw / 4 : tw / 4; c.moveTo(tx - 20, h / 2 - 4); c.lineTo(tx + (tail === 'bl' ? -30 : 30), h / 2 + 40); c.lineTo(tx + 24, h / 2 - 4); c.fill(); c.shadowColor = 'transparent'; txt(c, s, 0, 2, { size, col }); c.restore(); }
+const bn = (n) => String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+function split(c) { c.fillStyle = YEL2; c.fillRect(W / 2 - 4, 0, 8, H); }
+async function half(c, key, t, t0, left, grade = 0.3, o = {}) { const f = await clipFrame(key, Math.max(0, t - t0) + (o.off || 0)); cover(c, f, left ? 0 : W / 2, 0, W / 2, H, seg(t, t0, t0 + 6), { z0: 1.0, z1: 1.1 }); c.fillStyle = `rgba(5,7,13,${grade})`; c.fillRect(left ? 0 : W / 2, 0, W / 2, H); }
+
+// ---------------------------------------------------------------- SCENE 1 · hook: the ads
+async function s1(c, t) {
+  if (t < C(2)) {
+    await bgClip(c, 'herbs', t, 0, 0.35, { z0: 1.0, z1: 1.2 });
+    [['🐋', 'তিমি মাছের বমি'], ['🪨', 'শিলাজিত'], ['🍯', 'মধু-জিনসেং']].forEach(([e, s], i) => { const k = seg(t, 0.2 + i * 0.75, 0.55 + i * 0.75); chip(c, `${e} ${s}`, W / 2 + (i - 1) * 60, 600 + i * 230, k, { size: 64, rot: (i - 1) * 0.04 }); });
+    return;
+  }
+  if (t < C(3)) {
+    await bgClip(c, 'phone', t, C(2), 0.45);
+    adCard(c, W / 2, 560, 900, 300, seg(t, C(2) + 0.1, C(2) + 0.5), { emo: '💪', head: 'শক্তি বাড়বে!', sub: 'পুরুষের জন্য স্পেশাল', col: '#FF7A00', rot: -0.03 });
+    adCard(c, W / 2, 920, 900, 300, seg(t, C(2) + 1.0, C(2) + 1.4), { emo: '🌿', head: '১০০% ন্যাচারাল', sub: 'আজই অর্ডার করুন', col: '#1E9E6A', rot: 0.03 });
+    stampFx(c, 'একটাই প্রতিশ্রুতি', W / 2, 1300, seg(t, C(2) + 2.0, C(2) + 2.3), { col: YEL2, size: 70 }); return;
+  }
+  await bgClip(c, 'street', t, C(3), 0.45); sirens(c, t, seg(t, C(3) + 1.5, C(3) + 2));
+  title(c, 'অনলাইন বিজ্ঞাপনের সেই "বড় ভাই"', 'এবার অফিসে…', 420, t, C(3) + 0.2, { size: 84 });
+  chip(c, '🚨 ভোক্তা অধিকার হাজির', W / 2, 1260, seg(t, C(3) + 2.2, C(3) + 2.6), { fill: NRED, col: '#FFFFFF', size: 64 }); impact(t, C(3) + 2.2, 14);
+}
+// ---------------------------------------------------------------- SCENE 2 · the raid
+async function s2(c, t) {
+  if (t < C(5)) {
+    await bgClip(c, 'aerial', t, C(4), 0.4, { z0: 1.0, z1: 1.2 }); sirens(c, t, 0.6);
+    title(c, '📍 কারওয়ান বাজার, ঢাকা', 'ন্যাচারোর অফিসে অভিযান', 420, t, C(4) + 0.1, { size: 80 });
+    chip(c, 'জাতীয় ভোক্তা-অধিকার সংরক্ষণ অধিদপ্তর', W / 2, 1300, seg(t, C(4) + 1.6, C(4) + 2.0), { fill: CREAM, size: 40 }); return;
+  }
+  if (t < C(7)) {                                  // food or medicine?
+    await half(c, 'honey', t, C(5), true); await half(c, 'capsules', t, C(5), false); split(c);
+    chip(c, '🍯 খাবার?', W * 0.25, 600, seg(t, C(5) + 0.3, C(5) + 0.7), { fill: '#FFB703', size: 60 }); chip(c, '💊 ওষুধ?', W * 0.75, 600, seg(t, C(5) + 0.9, C(5) + 1.3), { fill: NRED, col: '#FFFFFF', size: 60 });
+    title(c, 'অভিযোগ', 'খাবারের নামে ওষুধ বিক্রি', 300, t, C(5) + 0.1, { size: 74 });
+    if (t > C(6)) { chip(c, 'মুখে বলা: খাবার', W * 0.25, 1240, seg(t, C(6) + 0.2, C(6) + 0.6), { fill: CREAM, size: 40 }); chip(c, 'প্রেসক্রিপশনে: ইউনানি ওষুধ', W * 0.75, 1240, seg(t, C(6) + 1.4, C(6) + 1.8), { fill: CREAM, size: 34 }); }
+    return;
+  }
+  if (t < C(8)) { await bgClip(c, 'writing', t, C(7), 0.4); title(c, '', 'লাইসেন্স দেখাতে পারেনি', 420, t, C(7) + 0.1, { size: 80 }); stampFx(c, 'লাইসেন্স ✗', W / 2, 1000, seg(t, C(7) + 1.2, C(7) + 1.5), { size: 110 }); impact(t, C(7) + 1.4, 14); return; }
+  await bgClip(c, 'stamp', t, C(8), 0.35); stampFx(c, 'কারণ দর্শানোর নোটিশ', W / 2, 860, seg(t, C(8) + 0.6, C(8) + 0.9), { size: 78, rot: -0.08 }); impact(t, C(8) + 0.85, 18);
+  txt(c, '(শোকজ · অভিযোগ প্রমাণিত নয়)', W / 2, 1060, { size: 40, a: seg(t, C(8) + 1.5, C(8) + 1.9), stroke: INK, sw: 8 });
+}
+// ---------------------------------------------------------------- SCENE 3 · the "waz" during the raid (symbolic silhouettes only)
+async function s3(c, t) {
+  if (t < C(10)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); txt(c, 'কিন্তু…', W / 2, 800, { size: 120, col: YEL2, a: seg(t, C(9), C(9) + 0.4) }); txt(c, 'সবচেয়ে আলোচিত মুহূর্ত 👀', W / 2, 980, { size: 70, a: seg(t, C(9) + 0.8, C(9) + 1.2) }); return; }
+  await bgClip(c, 'writing', t, C(10), 0.75, { off: 3 });
+  const off = silhouette, k10 = seg(t, C(10) + 0.1, C(10) + 0.5);
+  silhouette(c, 270, 1000, 0.9, k10, { label: 'সহকারী পরিচালক', suit: false, col: 'rgba(20,40,80,0.95)' });
+  if (t < C(11)) { title(c, 'অভিযান চালাচ্ছিলেন', 'আব্দুল জব্বার মন্ডল', 380, t, C(10) + 0.2, { size: 84 }); txt(c, 'ভোক্তা অধিকার', W / 2, 500, { size: 44, a: seg(t, C(10) + 0.8, C(10) + 1.2), col: YEL2 }); return; }
+  silhouette(c, 800, 1040, 1.0, seg(t, C(11) + 0.2, C(11) + 0.6), { label: 'ন্যাচারোর সিওও', col: 'rgba(25,25,30,0.95)' });
+  txt(c, 'প্রতীকী ছবি', 150, 130, { size: 30, col: '#CCC', w: 600 });
+  if (t < C(12)) { title(c, 'তাঁর সামনেই শুরু', 'রীতিমতো ওয়াজ 🎤', 380, t, C(11) + 0.2, { size: 84 }); for (let i = 0; i < 4; i++) speech(c, ['…', 'শোনেন…', 'আসলে কী…', 'বুঝলেন?'][i], 740 + (i % 2) * 60, 640 - i * 0 + i * -10 + (i * 70), 360, seg(t, C(11) + 1.2 + i * 0.6, C(11) + 1.5 + i * 0.6), { tail: 'br', size: 40 }); return; }
+  if (t < C(13)) { title(c, '', 'বারবার থামতে বলা হলো', 300, t, C(12) + 0.1, { size: 76 }); for (let i = 0; i < 3; i++) speech(c, 'থামুন ✋', 300, 740 - i * 0 + i * 80 - 80, 360, seg(t, C(12) + 0.4 + i * 0.7, C(12) + 0.7 + i * 0.7), { fill: YEL2 }); speech(c, 'বলতে দিন…', 790, 700, 420, seg(t, C(12) + 1.2, C(12) + 1.5), { tail: 'br' }); return; }
+  // his argument: a thousand years
+  if (t < C(14)) { await bgClip(c, 'clock', t, C(13), 0.35, { speed: 3 }); const n = Math.floor(eIO(seg(t, C(13) + 0.3, E(13))) * 1000); txt(c, bn(n), W / 2, 900, { size: 220, col: '#FFFFFF', shadow: 30, stroke: INK, sw: 12 }); txt(c, 'বছর বাঁচতেন?!', W / 2, 1080, { size: 80, col: YEL2, stroke: INK, sw: 10 }); title(c, 'তাঁর যুক্তি', '"তাবে-তাবেঈনরা নাকি…"', 360, t, C(13) + 0.1, { size: 70 }); return; }
+  if (t < C(15)) { await bgClip(c, 'herbs', t, C(14), 0.4, { off: 4 }); title(c, '"কারণ তাঁরা"', 'প্রকৃতি থেকে ওষুধ নিতেন 🌿', 420, t, C(14) + 0.1, { size: 74 }); return; }
+  await bgClip(c, 'capsules', t, C(15), 0.4, { off: 3 }); title(c, '"আর আমরাও তো"', 'ন্যাচারাল জিনিসই বেচি!', 420, t, C(15) + 0.1, { size: 80 });
+}
+// ---------------------------------------------------------------- SCENE 4 · fact check
+async function s4(c, t) {
+  if (t < C(17)) { const f = await clipFrame('capsules', 3 + (C(16) - C(15))); bg(c, f, 0, { z0: 1.05, z1: 1.05 }, 0.65); c.save(); c.filter = 'grayscale(1)'; c.restore(); txt(c, '⏸', W / 2, 760, { size: 260, col: '#FFFFFF', sc: pop(t, C(16)) }); txt(c, 'এক মিনিট থামুন', W / 2, 1000, { size: 90, col: YEL2, a: seg(t, C(16) + 0.3, C(16) + 0.6) }); chip(c, '🔎 ফ্যাক্ট চেক', W / 2, 1180, seg(t, C(16) + 0.5, C(16) + 0.9), { fill: NRED, col: '#FFFFFF', size: 52 }); impact(t, C(16), 10); return; }
+  c.fillStyle = NAVY; c.fillRect(0, 0, W, H); zari(c, 140, 260, 800, t);
+  // the generations as a staircase
+  const steps = [['সাহাবি', C(17)], ['তাবেঈ', C(17) + 1.4], ['তাবে-তাবেঈ', C(18) + 1.2]];
+  steps.forEach(([s, t0], i) => { const k = seg(t, t0, t0 + 0.4); if (k <= 0) return; const x = 120 + i * 290, y = 1180 - i * 200; rr(c, x, y, 300, 1500 - y, 10, ['#2E4A7D', '#3C5E99', '#4A73B5'][i]); txt(c, s, x + 150, y + 70, { size: 50, a: k }); if (i) txt(c, '→ দেখা পেয়েছেন', x + 150, y + 140, { size: 30, a: k, col: '#BFD3FF', w: 600 }); });
+  if (t > C(19)) { txt(c, '১০০০ বছর', W / 2, 520, { size: 130, col: '#FFFFFF' }); const x = seg(t, C(19) + 0.4, C(19) + 0.8); if (x > 0) { c.save(); c.strokeStyle = NRED; c.lineWidth = 22; c.lineCap = 'round'; c.beginPath(); c.moveTo(240, 440); c.lineTo(lerp(240, 840, x), lerp(440, 600, x)); c.moveTo(840, 440); c.lineTo(lerp(840, 240, x), lerp(440, 600, x)); c.stroke(); c.restore(); impact(t, C(19) + 0.8, 14); } }
+  else title(c, 'ফ্যাক্ট চেক', 'কে তাবেঈ, কে তাবে-তাবেঈ?', 420, t, C(17), { size: 66 });
+  if (t > C(20)) { c.fillStyle = `rgba(5,7,13,${0.85 * seg(t, C(20), C(20) + 0.4)})`; c.fillRect(0, 0, W, H); txt(c, 'ভুল তথ্য', W / 2, 760, { size: 120, col: NRED, sc: pop(t, C(20) + 0.2) }); txt(c, '+ পুরো আত্মবিশ্বাস 😎', W / 2, 920, { size: 76, a: seg(t, C(20) + 1.6, C(20) + 2.0) }); }
+  if (t > C(21)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); silhouette(c, 300, 1000, 0.8, 1, { label: 'সিইও · চুপ 🤐', col: 'rgba(60,60,70,0.9)' }); silhouette(c, 790, 980, 0.95, 1, { label: 'সিওও · ভুল মানলেন না', col: 'rgba(25,25,30,0.95)' }); txt(c, 'প্রতীকী ছবি', 150, 130, { size: 30, col: '#CCC', w: 600 }); }
+}
+// ---------------------------------------------------------------- SCENE 5 · the real objection
+async function s5(c, t) {
+  if (t < C(24)) { c.fillStyle = INK; c.fillRect(0, 0, W, H); txt(c, 'কেউ কেউ বলছেন:', W / 2, 640, { size: 60, a: seg(t, C(22), C(22) + 0.4), col: '#BBB' }); txt(c, '"গায়ের রঙের কারণে"', W / 2, 800, { size: 86, a: seg(t, C(22) + 0.6, C(22) + 1.0) }); if (t > C(23)) { stampFx(c, 'আসল কারণ সেটা না', W / 2, 1060, seg(t, C(23) + 0.2, C(23) + 0.5), { size: 80 }); impact(t, C(23) + 0.4, 14); } return; }
+  if (t < C(25)) { await bgClip(c, 'market', t, C(24), 0.3); title(c, 'আসল কারণ', 'ফুটপাতের হকারের সেই একই জিনিস', 380, t, C(24) + 0.1, { size: 62 }); chip(c, 'যৌনশক্তি বাড়ানোর "দাওয়াই"', W / 2, 1300, seg(t, C(24) + 2.0, C(24) + 2.4), { fill: CREAM, size: 46 }); return; }
+  if (t < C(27)) {                                  // the market vs the premium shelf
+    await half(c, 'market', t, C(25), true, 0.25, { off: 5 }); await half(c, 'shelf', t, C(25), false, 0.25); split(c);
+    chip(c, 'হাটে: সস্তা ৳', W * 0.25, 1220, seg(t, C(25) + 0.4, C(25) + 0.8), { fill: CREAM, size: 44 }); chip(c, 'প্রিমিয়াম: ৳৳৳', W * 0.75, 1220, seg(t, C(25) + 1.0, C(25) + 1.4), { fill: YEL2, size: 44 });
+    title(c, 'পার্থক্য শুধু', 'দাম আর প্যাকেটে', 360, t, C(25) + 0.1, { size: 90 }); return;
+  }
+  await bgClip(c, 'honey', t, C(27), 0.35, { off: 2 });
+  title(c, 'যতদিন খাবার বিক্রি করেছে', 'মানুষ গালি দেয়নি', 420, t, C(27) + 0.2, { size: 84 });
+  if (t > C(28)) { txt(c, '★★★★★', W / 2, 1100, { size: 120, col: YEL2, sc: pop(t, C(28) + 0.2), stroke: INK, sw: 10 }); chip(c, 'মধুসহ খাবারের রিভিউ ভালো', W / 2, 1280, seg(t, C(28) + 0.6, C(28) + 1.0), { size: 46 }); }
+}
+// ---------------------------------------------------------------- SCENE 6 · the real problem
+async function s6(c, t) {
+  if (t < C(31)) { await bgClip(c, 'elephant', t, C(29), 0.3); title(c, 'মনে আছে?', 'হানি নাটস খেয়ে হাতি অজ্ঞান 🐘😵', 380, t, C(29) + 0.1, { size: 64 }); if (t > C(30)) chip(c, 'হাসির পেছনে সিরিয়াস কথা', W / 2, 1280, seg(t, C(30) + 0.2, C(30) + 0.6), { fill: NRED, col: '#FFFFFF', size: 52 }); return; }
+  if (t < C(32)) { await bgClip(c, 'dustreet', t, C(31), 0.35); title(c, 'যাঁরা কেনেন, অনেকের', 'বড় কোনো রোগই নেই', 380, t, C(31) + 0.2, { size: 86 }); return; }
+  if (t < C(33)) { await bgClip(c, 'book', t, C(32), 0.4); title(c, 'অভাব রোগের না', 'অভাব সঠিক যৌনশিক্ষার 📘', 380, t, C(32) + 0.1, { size: 74, col: YEL2 }); return; }
+  if (t < C(34)) { await bgClip(c, 'haat', t, C(33), 0.35); title(c, 'না জেনে নিজেকে রোগী ভেবে', 'হাটের মজমায় 📢', 380, t, C(33) + 0.1, { size: 84 }); return; }
+  if (t < C(35)) { await bgClip(c, 'order', t, C(34), 0.4); title(c, 'কেউ অনলাইনে অর্ডার দেন', 'সালসা আর হাবিজাবি 🛒', 380, t, C(34) + 0.1, { size: 80 }); return; }
+  if (t < C(36)) { await bgClip(c, 'book', t, C(35), 0.45, { off: 3 }); title(c, 'সঠিক জ্ঞান থাকলে', 'বেশিরভাগ সমস্যা নিজেই বোঝা যেত', 380, t, C(35) + 0.1, { size: 62 }); return; }
+  await bgClip(c, 'doctor', t, C(36), 0.3);
+  chip(c, '✅ রেজিস্টার্ড ডাক্তার', W / 2, 1160, seg(t, C(36) + 1.0, C(36) + 1.4), { fill: '#1E9E6A', col: '#FFFFFF', size: 58 }); chip(c, '❌ কবিরাজ', W / 2, 1320, seg(t, C(36) + 3.0, C(36) + 3.4), { fill: NRED, col: '#FFFFFF', size: 58 });
+  title(c, 'সত্যিই সমস্যা হলে', 'যেতে হবে ডাক্তারের কাছে', 380, t, C(36) + 0.1, { size: 74 });
+}
+// ---------------------------------------------------------------- SCENE 7 · advice
+async function s7(c, t) {
+  if (t < C(38)) { await bgClip(c, 'aerial', t, C(37), 0.45, { off: 4 }); title(c, '', 'ন্যাচারোর প্রতি একটা পরামর্শ 💡', 860, t, C(37) + 0.1, { size: 72 }); return; }
+  if (t < C(39)) { await bgClip(c, 'honey', t, C(38), 0.35, { off: 5 }); title(c, 'খাবারেই আপনাদের সুনাম', 'সেটাই করুন 🍯', 380, t, C(38) + 0.1, { size: 86, col: YEL2 }); return; }
+  if (t < C(40)) { await bgClip(c, 'stamp', t, C(39), 0.4, { off: 5 }); title(c, 'শক্তিবর্ধক বেচতেই যদি হয়', 'আইন মেনে বেচুন ⚖️', 380, t, C(39) + 0.1, { size: 84 }); stampFx(c, 'লাইসেন্স ✓', W / 2, 1100, seg(t, C(39) + 1.4, C(39) + 1.7), { col: '#1E9E6A', size: 96 }); return; }
+  await bgClip(c, 'boats', t, C(40), 0.3);
+  chip(c, '🍯 খাবার', 300, 1050, seg(t, C(40) + 0.4, C(40) + 0.8), { fill: YEL2, size: 52 }); chip(c, '💊 ওষুধ', 800, 950, seg(t, C(40) + 1.0, C(40) + 1.4), { fill: NRED, col: '#FFFFFF', size: 52 });
+  title(c, 'মুখে খাবার, কাগজে ওষুধ', 'দুই নৌকায় পা দিলে… 🚣', 360, t, C(40) + 0.1, { size: 72 });
+  if (t > C(40) + 2.6) { stampFx(c, 'সমস্যা হবেই', W / 2, 1300, seg(t, C(40) + 2.6, C(40) + 2.9), { size: 90 }); impact(t, C(40) + 2.8, 12); }
+}
+// ---------------------------------------------------------------- SCENE 8 · CTA
+async function s8(c, t) {
+  await bgClip(c, 'street', t, C(41), 0.55, { off: 4 });
+  speech(c, 'আপনার কী মনে হয়? 🤔', W / 2, 760, 900, seg(t, C(41) + 0.1, C(41) + 0.5), { size: 70 });
+  chip(c, '👇 কমেন্টে জানান', W / 2, 1000, seg(t, C(41) + 0.8, C(41) + 1.2), { fill: NRED, col: '#FFFFFF', size: 64 });
+  emoji(c, '💬', W / 2 + Math.sin(t * 5) * 30, 1200, 140, seg(t, C(41) + 1.0, C(41) + 1.4));
+  const cr = seg(t, DUR - 1.6, DUR - 1.2); if (cr > 0) { c.fillStyle = `rgba(5,7,13,${0.8 * cr})`; c.fillRect(0, 0, W, H); txt(c, 'সূত্র: বাংলা টিভি, NPB News, দিনাজপুর টিভি', W / 2, 900, { size: 38, a: cr }); txt(c, 'ভিডিও: Pexels · চরিত্রগুলো প্রতীকী', W / 2, 960, { size: 34, a: cr, col: '#AAB' }); }
+}
+
+// ---------------------------------------------------------------- captions (bold white, black outline; key terms in gold)
+const KEY = ['ন্যাচারোর', 'ন্যাচারো', 'ভোক্তা', 'ভোক্তা-অধিকার', 'লাইসেন্সও', 'নোটিশ।', 'ওষুধ', 'ওষুধ।', 'হাজার', 'ভুল', 'রেজিস্টার্ড', 'যৌনশিক্ষার।', 'আইন'];
+function caption(c, t) {
+  const cue = CUES.find((q) => t >= q.t0 && t < q.t1 + 0.15); if (!cue) return;
+  const k = seg(t, cue.t0, cue.t0 + 0.18);
+  c.save(); c.font = '800 58px Anek'; const words = cue.text.split(' '), sp = c.measureText(' ').width;
+  const lines = []; let cur = [], ws = 0;
+  for (const w of words) { const ww = c.measureText(w).width; if (cur.length && ws + sp + ww > 940) { lines.push(cur); cur = []; ws = 0; } cur.push([w, ww]); ws += (cur.length > 1 ? sp : 0) + ww; }
+  if (cur.length) lines.push(cur);
+  const y0 = 1700 - (lines.length - 1) * 38; c.translate(W / 2, y0); const s = lerp(0.9, 1, eBack(k)); c.scale(s, s); c.globalAlpha = clamp(k * 2);
+  lines.forEach((ln, li) => { const tw = ln.reduce((q, [, ww]) => q + ww, 0) + sp * (ln.length - 1); let x = -tw / 2; for (const [w, ww] of ln) { c.lineJoin = 'round'; c.lineWidth = 15; c.strokeStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.strokeText(w, x, li * 76); c.fillStyle = KEY.some((q) => w.replace(/[,!?"]/g, '').startsWith(q.replace('।', ''))) ? YEL2 : '#FFFFFF'; c.fillText(w, x, li * 76); x += ww + sp; } });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the film
+const SCENES = [[1, s1], [4, s2], [9, s3], [16, s4], [22, s5], [29, s6], [37, s7], [41, s8]];
+const BUF = document.createElement('canvas'); BUF.width = W; BUF.height = H; const BX = BUF.getContext('2d');
+window.renderAt = async (t) => {
+  SHAKE = 0;
+  let k = 0; for (let i = 0; i < SCENES.length; i++) if (t >= (i === 0 ? 0 : C(SCENES[i][0]) - 0.1)) k = i;
+  BX.save(); BX.clearRect(0, 0, W, H); await SCENES[k][1](BX, t); BX.restore();
+  X.save(); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  const sx = (hash(Math.floor(t * 30), 1) - 0.5) * 2 * SHAKE, sy = (hash(Math.floor(t * 30), 2) - 0.5) * 2 * SHAKE;
+  X.translate(sx, sy); X.drawImage(BUF, 0, 0); X.restore();
+  // scene change: a gold-edged wipe
+  const st = k === 0 ? -9 : C(SCENES[k][0]) - 0.1, w = t - st;
+  if (w >= 0 && w < 0.35) { const p = eOut(w / 0.35); X.fillStyle = INK; X.fillRect(p * W, 0, W, H); X.fillStyle = GOLD; X.fillRect(p * W - 10, 0, 12, H); }
+  caption(X, t);
+  if (t < 0.25) { X.fillStyle = `rgba(0,0,0,${1 - t / 0.25})`; X.fillRect(0, 0, W, H); }
+  if (t > DUR - 0.5) { X.fillStyle = `rgba(0,0,0,${seg(t, DUR - 0.5, DUR)})`; X.fillRect(0, 0, W, H); }
+};
+window.__ready = true;
+</script></body></html>
