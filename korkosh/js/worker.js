@@ -46,6 +46,12 @@ self.onmessage = async ({ data }) => {
     } else if (type === 'finish') {
       const result = runFinish(data);
       self.postMessage({ id, ...result }, result.out.map((c) => c.buffer));
+    } else if (type === 'lufs') {
+      self.postMessage({ id, lufs: integratedLufs(data.channels) });
+    } else if (type === 'normalise') {
+      const out = normalise(data.channels, data.target, data.ceiling);
+      const result = { out, lufs: integratedLufs(out), truePeak: truePeakDb(out) };
+      self.postMessage({ id, ...result }, out.map((c) => c.buffer));
     } else if (type === 'warmup') {
       await rnnoiseReady;
       self.postMessage({ id, ok: true });
