@@ -1,5 +1,14 @@
 {
   "enabledPlugins": {
-    "superpowers@anthropic-plugin-directory": true
+    "superpowers@anthropic-plugin-directory": true,
+    "blender-skills@blender-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "blender-skills": {
+      "source": {
+        "source": "github",
+        "repo": "arjun988/blender-skills"
+      }
+    }
   }
 }
