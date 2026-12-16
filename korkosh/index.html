@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Korkosh · কর্কশ</title>
+  <meta name="description" content="Korkosh cleans your voice in the browser: AI noise removal, hum removal and YouTube or podcast loudness. Nothing is uploaded.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;700;800&family=Hind+Siliguri:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/korkosh.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9"/><path d="M8 20h3l3-9 4 18 4-14 3 9 2-4h5"/></svg>
+        </span>
+        <div>
+          <h1 class="name"><span class="bn" lang="bn">কর্কশ</span><span class="en">Korkosh</span></h1>
+          <p class="tag"><span lang="bn">আপনার কণ্ঠ, পরিষ্কার</span> · voice cleaner</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="ghost" id="themeBtn" aria-label="Switch light or dark theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.2A9 9 0 1 1 10.8 3a7 7 0 0 0 10.2 10.2z"/></svg>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="deck" aria-label="Player">
+        <div class="screen-wrap">
+          <div class="screen-head">
+            <span id="screenLabel">No file</span>
+            <span class="time"><b id="tNow">0:00.0</b> / <span id="tDur">0:00.0</span></span>
+          </div>
+          <div class="screen" id="screen">
+            <canvas id="wave" aria-label="Waveform: click to move the playhead"></canvas>
+            <video id="video" muted playsinline hidden></video>
+            <div class="empty" id="empty">
+              <p><b>Drop a voice recording or a video here</b></p>
+              <p>WAV · MP3 · M4A · MP4 · MOV &nbsp;·&nbsp; nothing is uploaded</p>
+              <div class="empty-actions">
+                <button class="primary" data-act="open">Open file</button>
+                <button data-act="sample">Try the sample</button>
+              </div>
+            </div>
+            <div class="busy" id="busy" hidden><div class="bar"><i id="busyBar"></i></div><span id="busyText">Cleaning…</span></div>
+          </div>
+          <div class="legend"><span class="sw after"></span>Cleaned <span class="sw before"></span>Original</div>
+        </div>
+
+        <div class="meter" aria-label="Output level">
+          <div class="readout"><span class="k">Loudness</span><b id="mLufs">—</b><span class="u">LUFS</span></div>
+          <div class="readout"><span class="k">True peak</span><b id="mPeak">—</b><span class="u">dBTP</span></div>
+          <canvas id="level" width="240" height="96" aria-hidden="true"></canvas>
+          <p class="mnote" id="mNote">Live level while playing</p>
+        </div>
+
+        <div class="transport">
+          <button class="primary round" id="play" aria-label="Play (Space)" disabled>
+            <svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg>
+          </button>
+          <button id="stop" aria-label="Stop" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+          <button class="toggle" id="bypass" aria-pressed="false" title="Hear the original (B)" disabled>Original <kbd>B</kbd></button>
+          <label class="check" title="Play the original at the same loudness as the cleaned voice, for a fair comparison"><input type="checkbox" id="match" checked> Level-match</label>
+          <span class="grow"></span>
+          <button id="recBtn"><i class="dot"></i><span id="recLabel">Record</span></button>
+          <button data-act="open">Open file</button>
+          <input type="file" id="fileIn" accept="audio/*,video/mp4,video/quicktime,.wav,.mp3,.m4a,.mp4,.mov" hidden>
+        </div>
+        <p class="status" id="status" role="status">Open a file, try the sample, or record your voice.</p>
+      </section>
+
+      <div class="panels">
+        <section class="panel" aria-labelledby="cleanH">
+          <h2 id="cleanH"><span class="num">1</span> Clean</h2>
+
+          <div class="row">
+            <div class="row-head">
+              <label class="switch"><input type="checkbox" id="noiseOn" checked><span></span></label>
+              <div><h3>AI noise removal</h3><p>Fan, AC, traffic, room hiss. RNNoise runs on your computer.</p></div>
+            </div>
+            <div class="slider">
+              <label for="strength">Strength</label>
+              <input type="range" id="strength" min="0" max="100" step="1" value="85">
+              <output id="strengthOut">85%</output>
+            </div>
+            <p class="hint">Voice sounds watery? Lower the strength.</p>
+          </div>
+
+          <div class="row">
+            <div class="row-head">
+              <label class="switch"><input type="checkbox" id="humOn" checked><span></span></label>
+              <div><h3>Hum removal</h3><p>Electrical buzz from the mains, and its harmonics.</p></div>
+            </div>
+            <div class="seg" id="humFreq" role="radiogroup" aria-label="Mains frequency">
+              <button data-v="50" aria-pressed="true">50 Hz <small>BD · IN · EU</small></button>
+              <button data-v="60" aria-pressed="false">60 Hz <small>US</small></button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-head">
+              <label class="switch"><input type="checkbox" id="lowcutOn" checked><span></span></label>
+              <div><h3>Low cut</h3><p>Removes rumble below 80 Hz: desk bumps, traffic, wind.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="exportH">
+          <h2 id="exportH"><span class="num">2</span> Export</h2>
+
+          <div class="field">
+            <span class="flabel">Loudness</span>
+            <div class="seg" id="target">
+              <button data-v="-14" aria-pressed="true">−14 LUFS <small>YouTube · Reels · TikTok</small></button>
+              <button data-v="-16" aria-pressed="false">−16 LUFS <small>Podcast</small></button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Peak limit</span>
+            <div class="seg" id="ceiling">
+              <button data-v="-1" aria-pressed="true">−1 dB <small>Standard</small></button>
+              <button data-v="-2" aria-pressed="false">−2 dB <small>Extra safe</small></button>
+            </div>
+          </div>
+          <div class="field two">
+            <div>
+              <span class="flabel">Quality</span>
+              <div class="seg" id="bits">
+                <button data-v="24" aria-pressed="true">24-bit <small>Editing</small></button>
+                <button data-v="16" aria-pressed="false">16-bit <small>CD</small></button>
+              </div>
+            </div>
+            <div>
+              <span class="flabel">Channels</span>
+              <div class="seg" id="channels">
+                <button data-v="mono" aria-pressed="true">Mono <small>Voice</small></button>
+                <button data-v="keep" aria-pressed="false">Keep <small>As recorded</small></button>
+              </div>
+            </div>
+          </div>
+
+          <button class="download" id="download" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+            Download WAV
+          </button>
+          <p class="fileline" id="fileLine">WAV · 48 kHz · 24-bit · mono</p>
+          <button class="link" id="resetBtn">Reset all settings</button>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p>Everything runs in your browser: your audio and video are never uploaded.</p>
+      <p>AI noise removal: <a href="https://github.com/xiph/rnnoise" target="_blank" rel="noopener">RNNoise</a> (BSD) via <a href="https://github.com/shiguredo/rnnoise-wasm" target="_blank" rel="noopener">rnnoise-wasm</a> (Apache-2.0).</p>
+    </footer>
+  </div>
+
+  <div class="drop" id="drop" hidden><div>Drop to clean</div></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
