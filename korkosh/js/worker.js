@@ -2,10 +2,18 @@
 //   chunk:  hum notch → low cut → RNNoise on one slice of one channel
 //   finish: loudness normalise + true-peak limit on the joined result
 
-import { Rnnoise } from '../vendor/rnnoise/rnnoise.js';
 import { removeHum, lowCut, denoiseChannel, integratedLufs, normalise, truePeakDb } from './dsp.js';
 
-const rnnoiseReady = Rnnoise.load();
+// The bundled copy first; the same version from jsDelivr if the site was published without it.
+const RNNOISE_CDN = 'https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js';
+const loadRnnoise = async () => {
+  try {
+    return (await import('../vendor/rnnoise/rnnoise.js')).Rnnoise;
+  } catch {
+    return (await import(RNNOISE_CDN)).Rnnoise;
+  }
+};
+const rnnoiseReady = loadRnnoise().then((Rnnoise) => Rnnoise.load());
 
 const runChunk = async ({ samples, preroll, hum, lowcut, noise, strength }) => {
   let x = samples;

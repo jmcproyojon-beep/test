@@ -429,6 +429,10 @@ const init = () => {
   applyTheme(store.get(THEME_KEY));
   setControls();
   workers.forEach((w) => call(w, { type: 'warmup' }).catch((err) => setStatus(`Noise removal could not start: ${err.message}`, 'err')));
+  // Hide "Try the sample" on a copy published without the sample file.
+  fetch(new URL('../sample/korkosh-sample.mp3', import.meta.url), { method: 'HEAD' })
+    .then((r) => { if (!r.ok) document.querySelector('[data-act="sample"]').hidden = true; })
+    .catch(() => { document.querySelector('[data-act="sample"]').hidden = true; });
 
   document.querySelectorAll('[data-act="open"]').forEach((b) => b.addEventListener('click', () => $('fileIn').click()));
   document.querySelector('[data-act="sample"]').addEventListener('click', openSample);
