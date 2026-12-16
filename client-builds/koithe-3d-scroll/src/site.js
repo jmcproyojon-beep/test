@@ -80,6 +80,7 @@ function flyToCart(el) {
 function renderCart() {
   const n = cart.items.reduce((s, x) => s + x.qty, 0);
   $('#cartCount').textContent = n; $('#cartCount').hidden = n === 0;
+  $('#cartBtn').setAttribute('aria-label', n ? `Open your order, ${n} item${n > 1 ? 's' : ''}` : 'Open your order');
   const list = $('#cartList');
   if (!cart.items.length) {
     list.innerHTML = `<div class="empty">${cupSVG(MENU[0], { instant: true, pearls: 0, ice: 0 })}<p>Your cup is empty.</p><a class="pill" href="#/menu" data-close>Browse the menu</a></div>`;
@@ -174,7 +175,7 @@ function postCard(p, i) {
 /* ============ views ============ */
 const VIEWS = {
   menu() {
-    const names = MENU.map((m) => `<span>${m.name}</span><i>✺</i>`).join('');
+    const names = MENU.map((m) => `<span>${m.name}</span><i class="dot"></i>`).join('');
     return `<section class="phero has-art">
       <img class="phero-art float" src="media/cup.jpg" alt="KOI iced latte">
       <div class="crumbs" data-r><a href="#/">Home</a> / Menu</div>
@@ -183,8 +184,8 @@ const VIEWS = {
     </section>
     <div class="marquee" aria-hidden="true"><div>${names}${names}</div></div>
     <div class="filters" id="filters">
-      <div class="chips" role="tablist"><span class="ind"></span>
-        ${['All', ...FAMILIES].map((f, i) => `<button role="tab" class="chip${i ? '' : ' on'}" data-f="${f}">${f}<em>${f === 'All' ? MENU.length : MENU.filter((m) => m.fam === f).length}</em></button>`).join('')}
+      <div class="chips" role="group" aria-label="Filter by family"><span class="ind"></span>
+        ${['All', ...FAMILIES].map((f, i) => `<button class="chip${i ? '' : ' on'}" aria-pressed="${!i}" data-f="${f}">${f}<em>${f === 'All' ? MENU.length : MENU.filter((m) => m.fam === f).length}</em></button>`).join('')}
       </div>
       <label class="search"><svg viewBox="0 0 24 24" width="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input id="q" placeholder="Search drinks" aria-label="Search drinks"></label>
     </div>
@@ -205,7 +206,7 @@ const VIEWS = {
   product(slug) {
     const d = bySlug(slug) || MENU[0];
     const rel = MENU.filter((m) => m.fam === d.fam && m.slug !== d.slug).slice(0, 3);
-    const seg = (name, opts, sel) => `<div class="opt"><div class="opt-h">${name}</div><div class="seg" data-g="${name}">${opts.map((o) => `<button class="${o === sel ? 'on' : ''}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
+    const seg = (name, opts, sel) => `<div class="opt"><div class="opt-h">${name}</div><div class="seg" role="group" aria-label="${name}" data-g="${name}">${opts.map((o) => `<button class="${o === sel ? 'on' : ''}" aria-pressed="${o === sel}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
     return `<section class="prod">
       <div class="prod-art" style="--c:${d.tea}">
         <div class="ring r1"></div><div class="ring r2"></div>
@@ -224,7 +225,7 @@ const VIEWS = {
           ${seg('Size', ['Medium', 'Large +Tk 60'], 'Medium')}
           ${seg('Sugar', SUGAR, '50%')}
           ${seg('Ice', ICE, 'Normal')}
-          <div class="opt"><div class="opt-h">Toppings</div><div class="tops-sel">${TOPPINGS.map((t) => `<button data-t="${t.id}" class="${t.id === 'golden' && d.pearls ? 'on' : ''}"><i style="background:${t.color}"></i>${t.name}<em>+${tk(t.price)}</em></button>`).join('')}</div></div>
+          <div class="opt"><div class="opt-h">Toppings</div><div class="tops-sel">${TOPPINGS.map((t) => `<button data-t="${t.id}" aria-pressed="${t.id === 'golden' && !!d.pearls}" class="${t.id === 'golden' && d.pearls ? 'on' : ''}"><i aria-hidden="true" style="background:${t.color}"></i>${t.name}<em>+${tk(t.price)}</em></button>`).join('')}</div></div>
         </div>
         <div class="buy" data-r>
           <div class="qty"><button data-pq="-1" aria-label="Decrease">−</button><span id="pq">1</span><button data-pq="1" aria-label="Increase">+</button></div>
@@ -279,7 +280,7 @@ const VIEWS = {
     </section>
     <a class="feat" href="#/blog/${feat.slug}" data-r>${postCover(feat, true)}
       <div class="feat-b"><div class="pm"><span>Featured · ${feat.cat}</span><span>${feat.mins} min read</span></div><h2>${esc(feat.title)}</h2><p>${esc(feat.dek)}</p><span class="more">Read article →</span></div></a>
-    <div class="filters blogf"><div class="chips"><span class="ind"></span>${['All', ...CATS].map((c, i) => `<button class="chip${i ? '' : ' on'}" data-c="${c}">${c}</button>`).join('')}</div></div>
+    <div class="filters blogf"><div class="chips"><span class="ind"></span>${['All', ...CATS].map((c, i) => `<button class="chip${i ? '' : ' on'}" aria-pressed="${!i}" data-c="${c}">${c}</button>`).join('')}</div></div>
     <section class="posts" id="posts">${rest.map(postCard).join('')}</section>
     <section class="newsband" data-r><div><div class="eyebrow">Newsletter</div><h2>New drinks and monthly specials, in your inbox first.</h2></div>
       <form class="news big" novalidate><input type="email" placeholder="you@email.com" aria-label="Email"><button class="pill">Subscribe</button></form></section>${footer()}`;
@@ -319,7 +320,7 @@ function wireChips(chips, attr, items, onDone) {
   requestAnimationFrame(() => moveInd(chips));
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
-    chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); moveInd(chips);
+    chips.querySelectorAll('.chip').forEach((c) => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); moveInd(chips);
     onDone(b.dataset[attr]);
   });
 }
@@ -361,12 +362,12 @@ const AFTER = {
     redraw(false); requestAnimationFrame(() => setTimeout(() => $('#pcup svg').classList.add('in'), 250));
     root.querySelectorAll('.seg').forEach((sg) => sg.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      sg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      sg.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       const g = sg.dataset.g.toLowerCase(); st[g] = b.dataset.v; redraw(); refill(pf, 0.45, 1.3);
     }));
     $('.tops-sel', root).addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      const id = b.dataset.t; st.tops.has(id) ? st.tops.delete(id) : st.tops.add(id); b.classList.toggle('on'); redraw(); refill(pf, 0.55, 1.2);
+      const id = b.dataset.t; st.tops.has(id) ? st.tops.delete(id) : st.tops.add(id); b.classList.toggle('on'); b.setAttribute('aria-pressed', st.tops.has(id)); redraw(); refill(pf, 0.55, 1.2);
     });
     root.querySelectorAll('[data-pq]').forEach((b) => b.addEventListener('click', () => { st.qty = Math.max(1, Math.min(20, st.qty + +b.dataset.pq)); redraw(); }));
     $('#addBtn').addEventListener('click', (e) => {
@@ -492,8 +493,10 @@ document.addEventListener('submit', (e) => {
   if (!e.target.matches('.news')) return;
   e.preventDefault();
   const inp = e.target.querySelector('input');
-  if (!/^\S+@\S+\.\S+$/.test(inp.value)) { inp.classList.add('bad'); inp.focus(); toast('Please enter a valid email address'); return; }
-  inp.classList.remove('bad'); inp.value = ''; toast('<b>You are in.</b> Watch your inbox for the next special.');
+  let msg = e.target.querySelector('.ferr');
+  if (!msg) { msg = document.createElement('p'); msg.className = 'ferr'; msg.id = 'ferr' + Math.random().toString(36).slice(2, 7); msg.setAttribute('role', 'alert'); e.target.appendChild(msg); inp.setAttribute('aria-describedby', msg.id); }
+  if (!/^\S+@\S+\.\S+$/.test(inp.value)) { inp.classList.add('bad'); inp.setAttribute('aria-invalid', 'true'); msg.textContent = 'Enter an email like name@example.com'; inp.focus(); return; }
+  inp.classList.remove('bad'); inp.removeAttribute('aria-invalid'); msg.textContent = ''; inp.value = ''; toast('<b>You are in.</b> Watch your inbox for the next special.');
 });
 $('#cartBtn').addEventListener('click', openCart);
 $('#cartClose').addEventListener('click', closeCart);
@@ -522,10 +525,15 @@ $('#checkout').addEventListener('click', () => {
   $('#placeBtn').onclick = () => {
     const name = $('#coName'), ph = $('#coPhone');
     let ok = true;
-    [name, ph].forEach((i) => i.classList.remove('bad'));
-    if (!name.value.trim()) { name.classList.add('bad'); ok = false; }
-    if (!/^01\d{3}-?\d{6}$/.test(ph.value.trim())) { ph.classList.add('bad'); ok = false; }
-    if (!ok) { toast('Please add your name and a valid 11-digit phone number'); return; }
+    const flag = (inp, bad, text) => {
+      let m = inp.parentElement.querySelector('.ferr');
+      if (!m) { m = document.createElement('span'); m.className = 'ferr'; m.id = inp.id + 'Err'; inp.after(m); inp.setAttribute('aria-describedby', m.id); }
+      inp.classList.toggle('bad', bad); bad ? inp.setAttribute('aria-invalid', 'true') : inp.removeAttribute('aria-invalid');
+      m.textContent = bad ? text : ''; if (bad) ok = false;
+    };
+    flag(name, !name.value.trim(), 'Please enter your name');
+    flag(ph, !/^01\d{3}-?\d{6}$/.test(ph.value.trim()), 'Use an 11-digit number like 01712-345678');
+    if (!ok) { $('.modal .bad').focus(); return; }
     $('#coBody').innerHTML = `<div class="done">${cupSVG(MENU[0], { instant: true })}<h3>Order received!</h3><p>This is a concept demo, so no real order was placed. In the live site, our baristas would start brewing now.</p><button class="pill" id="coDone">Back to the menu</button></div>`;
     confetti();
     cart.items = []; saveCart(); closeCart();
