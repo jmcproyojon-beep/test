@@ -27,7 +27,10 @@ if [[ "${1:-}" == "--stop" ]]; then
   exit 0
 fi
 
-if port_open; then
+INSTALL_ONLY=0
+[[ "${1:-}" == "--install-only" ]] && INSTALL_ONLY=1
+
+if [[ $INSTALL_ONLY == 0 ]] && port_open; then
   echo "Blender MCP already listening on port $PORT."
   exit 0
 fi
@@ -50,6 +53,14 @@ if [[ ! -f "$ADDON" ]] || ! echo "$ADDON_SHA256  $ADDON" | sha256sum -c --quiet 
     "https://raw.githubusercontent.com/ahujasid/blender-mcp/$ADDON_COMMIT/addon.py"
   echo "$ADDON_SHA256  $ADDON.tmp" | sha256sum -c -
   mv "$ADDON.tmp" "$ADDON"
+fi
+
+if [[ $INSTALL_ONLY == 1 ]]; then
+  # Also cache the matching MCP server so the first MCP start is fast.
+  uvx --quiet --from "git+https://github.com/ahujasid/blender-mcp@$ADDON_COMMIT" \
+    python -c "import blender_mcp.server" && echo "MCP server cached."
+  echo "Installed: $("$BLENDER" --version | head -1), addon $ADDON_COMMIT"
+  exit 0
 fi
 
 if [[ -z "${DISPLAY:-}" ]]; then
