@@ -111,3 +111,15 @@ Real-sounding SFX without any key. Use it instead of numpy synthesis for foley.
   - `whoosh/sweep`, `slam/title` (hits), `sparkle/burst`, `pop/soft` (chip pops)
 - **Gaps:** there is no gulp or clock-dong design, so keep the synthesized bell for "dong".
 - **Listening extras** (`earshot[listen]`) download models from huggingface, which is blocked here, so skip them.
+
+## gflow-cli (installed Dec 2026 from ffroliva/gflow-cli, MIT), Google Flow automation
+- **Install:** `pip install` from the clone gives the `gflow` command (0.119.0). Project skills `gflow-cli` and `video-production` are in `.claude/skills/`.
+- **What it does:** drives the user's own Google Flow account and bills its credits.
+  - Veo 3.1 / Omni 1.2 video: `gflow video t2v|i2v|r2v|edit|extend|chain|upscale`
+  - Nano Banana images (no credits, daily quota): `gflow image t2i|i2i|upscale|layers|svg`
+  - Characters: `gflow character create`
+- **Credit-free local helpers:** `video assemble|captions|transcribe`, `voice tts` (Edge, keyless).
+- **Auth:** a one-time interactive Google sign-in, `gflow auth login`, in a real browser window. The cloud container has no display, so do the sign-in on the user's own computer, either through Claude Code there or with that computer attached through Remote Control. After that, `gflow auth status` should print "Flow session verified", and `gflow auth renew` refreshes the session headlessly.
+- **Defaults for reels:** `--aspect 9:16`, `--model veo-lite` or `omni-1.2-flash`. Set `GFLOW_CLI_PROJECT=<id>` when looping so every call reuses one project. Use `--max-credits N` to cap spend.
+- **Never share auth profiles.** The profile folder holds Google cookies.
+- **Retiring models:** `omni-flash`, `veo-fast` and `veo-quality` retired on 2026-12-07; `nano-pro` retires on 2026-12-22.
