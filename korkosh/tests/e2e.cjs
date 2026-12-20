@@ -212,6 +212,18 @@ const makeSong = (f, secs = 180) => sh(`ffmpeg -v error -y -f lavfi -i "aevalsrc
     await page.click('label.switch:has(#noiseOn)');
   });
 
+  await T('“Soften harsh voice” style lowers the harsh 2–5 kHz and “s” 6–10 kHz bands', async () => {
+    await page.waitForFunction(() => /Done|Off/.test(document.getElementById('cleanState').textContent), null, { timeout: 60000 });
+    await preset('soft');
+    const deess = await page.$eval('#deess', (e) => e.value), smooth = await page.$eval('#smooth', (e) => e.value);
+    const { f } = await exportAs('voice-soft.wav');
+    const band = (file, ff) => rms(file, 0, 11, ff) - rms(file, 0, 11);
+    const harshPro = band(base, 'highpass=f=2000,lowpass=f=5000,'), harshSoft = band(f, 'highpass=f=2000,lowpass=f=5000,');
+    const sPro = band(base, 'highpass=f=6000,'), sSoft = band(f, 'highpass=f=6000,');
+    log('“Soften harsh voice” style lowers the harsh 2–5 kHz and “s” 6–10 kHz bands', deess === '70' && smooth === '65' && harshSoft < harshPro - 2 && sSoft < sPro - 2, { deess, smooth, harsh: [harshPro, harshSoft], sibilance: [sPro, sSoft] });
+    await preset('pro');
+  });
+
   await T('stereo video: picture shows, WAV length equals the video', async () => {
     await page.click('#modeTabs button[data-mode="song"]');
     const vid = path.join(OUT, 'clip.mp4');

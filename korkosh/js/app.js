@@ -20,7 +20,7 @@ const SETTINGS_KEY = 'korkosh.v2';
 const THEME_KEY = 'korkosh.theme';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], eqF: EQ_BANDS.map((b) => b.f), comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target }; };
+const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], eqF: EQ_BANDS.map((b) => b.f), comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target, deess: p.deess || 0, smooth: p.smooth || 0 }; };
 const modeDefaults = (mode) => {
   const preset = mode === 'song' ? 'balanced' : 'pro';
   return {
@@ -126,7 +126,7 @@ const ensureCtx = () => {
   kL = kweight(0); kR = kweight(1);
   anSpec = analyser(4096, 0.72);
   master.connect(anSpec);
-  chain.apply(S, { loudnessGainDb: app.gainDb, ramp: false });
+  chain.apply(S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig, ramp: false });
   applyAB(false);
   if (app.original) buildBuffers();
   return ctx;
@@ -202,7 +202,7 @@ let applyQueued = false;
 const liveApply = () => {
   if (applyQueued) return;
   applyQueued = true;
-  requestAnimationFrame(() => { applyQueued = false; if (chain) chain.apply(S, { loudnessGainDb: app.gainDb }); applyAB(); drawEq(); drawComp(); renderChain(); });
+  requestAnimationFrame(() => { applyQueued = false; if (chain) chain.apply(S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig }); applyAB(); drawEq(); drawComp(); renderChain(); });
 };
 const changed = ({ analysis = true, clean = false } = {}) => {
   save(); liveApply(); updateExportLine();
@@ -226,7 +226,7 @@ const runAnalysis = async () => {
   const v = ++app.analysisVersion;
   setWork('an', 'Matching loudness');
   try {
-    const rendered = await renderOffline(excerpt(app.source), SR, S, { loudnessGainDb: 0, limiter: false });
+    const rendered = await renderOffline(excerpt(app.source), SR, S, { loudnessGainDb: 0, inputLufs: app.lufsOrig, limiter: false });
     if (v !== app.analysisVersion) return;
     const { lufs } = await call(workers[0], { type: 'lufs', channels: rendered });
     if (v !== app.analysisVersion) return;
@@ -311,7 +311,7 @@ const setOriginal = async (channels, name, videoFile = null) => {
   const ch = channels.length === 1 ? 'mono' : 'stereo';
   setStatus(`Ready to play · ${fmt(duration())} · ${ch} · ${name}`, 'ok');
   // Measure the original (for fair A/B) and start cleaning / loudness matching in the background.
-  call(workers[0], { type: 'lufs', channels }).then(({ lufs }) => { app.lufsOrig = lufs; applyAB(); setStatus(`Ready · ${fmt(duration())} · ${ch} · original ${num(lufs)} LUFS → target ${num(S.target, 0)} LUFS`, 'ok'); }).catch(() => {});
+  call(workers[0], { type: 'lufs', channels }).then(({ lufs }) => { app.lufsOrig = lufs; liveApply(); applyAB(); setStatus(`Ready · ${fmt(duration())} · ${ch} · original ${num(lufs)} LUFS → target ${num(S.target, 0)} LUFS`, 'ok'); }).catch(() => {});
   scheduleClean();
   scheduleAnalysis();
   inspectAudio(channels);
@@ -337,7 +337,7 @@ const renderAction = () => {
     : a.kind === 'voice' ? 'Voice found · press to auto clean & polish' : 'Music found · press to auto master';
 };
 const renderReport = (res) => {
-  const icon = { detect: '◉', clean: '✧', hum: '∿', eq: '≋', comp: '◢', width: '↔', loud: '▲' };
+  const icon = { soft: '〰', deess: 'ʃ', detect: '◉', clean: '✧', hum: '∿', eq: '≋', comp: '◢', width: '↔', loud: '▲' };
   $('report').innerHTML = res.report.map((r) => `<li data-k="${r.k}"><i>${icon[r.k] || '•'}</i><b>${r.t}</b><span>${r.d}</span></li>`).join('');
 };
 const runAction = (styleId) => {
@@ -368,6 +368,7 @@ const renderChain = () => {
     ['Clean', S.noise || S.hum, [S.noise && `AI ${S.strength}%`, S.hum && `hum ${S.humHz} Hz`].filter(Boolean).join(' · ') || 'off', 'cleanH'],
     ['Low cut', S.lowcut, S.lowcut ? `${S.mode === 'voice' ? 80 : 30} Hz` : 'off', 'eqH'],
     ['EQ', eqOn, eqOn ? S.eq.map((v) => fmtDb(v)).join(' ') : 'flat', 'eqH'],
+    ['Soften', (S.smooth || 0) > 0 || (S.deess || 0) > 0, `soft ${S.smooth || 0}% · de-ess ${S.deess || 0}%`, 'cleanH'],
     ['Compressor', S.comp.on, S.comp.on ? `${S.comp.ratio}:1 at ${num(S.comp.threshold, 0)}` : 'off', 'dynH'],
     ['Warmth', S.sat > 0, `${S.sat}%`, 'dynH'],
     ['Width', S.width !== 100, `${S.width}%`, 'dynH'],
@@ -524,7 +525,7 @@ const eqGeom = () => {
 };
 const response = (freqs) => {
   const total = new Float32Array(freqs.length), mag = new Float32Array(freqs.length), ph = new Float32Array(freqs.length);
-  for (const f of [eqChain.hp1, eqChain.hp2, ...eqChain.eq]) { f.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < mag.length; i++) total[i] += 20 * Math.log10(mag[i] || 1e-9); }
+  for (const f of [eqChain.hp1, eqChain.hp2, ...eqChain.eq, eqChain.smooth]) { f.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < mag.length; i++) total[i] += 20 * Math.log10(mag[i] || 1e-9); }
   return total;
 };
 const drawEq = () => {
@@ -704,7 +705,7 @@ const exportFile = async () => {
   app.exporting = true; $('download').disabled = true;
   try {
     dlProgress(0.1, 'Mastering…');
-    let out = await renderOffline(app.source, SR, S, { loudnessGainDb: app.gainDb, limiter: true });
+    let out = await renderOffline(app.source, SR, S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig, limiter: true });
     if (S.channels === 'mono') out = downmix(out);
     if (app.isVideo && app.videoDur) { const n = Math.round(app.videoDur * SR); out = out.map((c) => { const r = new Float32Array(n); r.set(c.subarray(0, n)); return r; }); }
     dlProgress(0.45, 'Setting loudness…');
@@ -767,6 +768,7 @@ const syncUI = () => {
   $('cRel').value = S.comp.release; $('cRelOut').textContent = `${S.comp.release} ms`;
   $('sat').value = S.sat; $('satOut').textContent = `${S.sat}%`;
   $('width').value = S.width; $('widthOut').textContent = `${S.width}%`;
+  for (const k of ['deess', 'smooth']) { $(k).value = S[k] || 0; $(`${k}Out`).textContent = `${S[k] || 0}%`; }
   $('noiseOn').checked = S.noise; $('strength').value = S.strength; $('strengthOut').textContent = `${S.strength}%`;
   $('strengthRow').classList.toggle('off', !S.noise);
   $('noiseWarn').hidden = !(S.noise && S.mode === 'song');
@@ -860,6 +862,7 @@ const bind = () => {
   $('cRatio').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.comp.ratio = Number(b.dataset.v); setSeg('cRatio', S.comp.ratio); $('cRatioOut').textContent = `${S.comp.ratio}:1`; markCustom(); changed(); });
 
   $('noiseOn').addEventListener('change', (e) => { S.noise = e.target.checked; syncUI(); changed({ clean: true }); });
+  for (const k of ['deess', 'smooth']) $(k).addEventListener('input', (e) => { S[k] = Number(e.target.value); $(`${k}Out`).textContent = `${S[k]}%`; markCustom(); changed(); });
   $('strength').addEventListener('input', (e) => { $('strengthOut').textContent = `${e.target.value}%`; });
   $('strength').addEventListener('change', (e) => { S.strength = Number(e.target.value); changed({ clean: true }); });
   $('humOn').addEventListener('change', (e) => { S.hum = e.target.checked; syncUI(); changed({ clean: true }); });

@@ -180,6 +180,16 @@ const eqCorrection = (a, kind) => {
   });
 };
 
+// How far a frequency region sits above the target, in dB (positive = too much there).
+const excess = (a, kind, lo, hi) => {
+  const dev = [];
+  for (let i = 0; i < SPEC_POINTS; i++) { const f = specFreq(i); if (f >= 40 && f <= 16000) dev.push(a.spectrum[i] - targetCurve(kind, f)); }
+  const ref = pct([...dev].sort((x, y) => x - y), 0.5);
+  let s = 0, c = 0;
+  for (let i = 0; i < SPEC_POINTS; i++) { const f = specFreq(i); if (f >= lo && f <= hi) { s += a.spectrum[i] - targetCurve(kind, f) - ref; c++; } }
+  return c ? s / c : 0;
+};
+
 const STYLE_FOR = { song: 'balanced', voice: 'pro' };
 
 // Builds settings for the detected kind on top of a style preset, plus a report of what and why.
@@ -211,6 +221,16 @@ export const autoSettings = (a, base, presets) => {
   const changes = EQ_BANDS.map((b, i) => ({ b, d: eq[i] - style.eq[i] })).filter((x) => Math.abs(x.d) >= 1);
   report.push({ k: 'eq', t: 'Tone balanced', d: changes.length ? changes.map((x) => `${x.b.label} ${fmt(x.d)} dB`).join(' · ') : 'already balanced; style EQ only' });
 
+  // Harsh (কর্কশ) voice: too much 2–5 kHz bite, or sharp "s" sounds at 5–10 kHz
+  let deess = style.deess || 0, smooth = style.smooth || 0;
+  if (kind === 'voice') {
+    const harsh = excess(a, kind, 2000, 5000), sib = excess(a, kind, 5000, 10000);
+    smooth = clamp(Math.round(smooth + Math.max(0, harsh) * 12), 0, 90);
+    deess = clamp(Math.round(deess + Math.max(0, sib) * 10), 0, 90);
+    report.push({ k: 'soft', t: `Harshness softened ${smooth}%`, d: harsh > 1 ? `2–5 kHz bite ${harsh.toFixed(1)} dB above a smooth voice` : 'voice is not harsh; light touch only' });
+    report.push({ k: 'deess', t: `De-esser ${deess}%`, d: sib > 1 ? `sharp "s" sounds ${sib.toFixed(1)} dB too bright` : 'sibilance is under control' });
+  }
+
   // Dynamics
   const thr = clamp(Math.round(a.level - (kind === 'voice' ? 14 : 10)), -40, -6);
   const wide = a.lra > 10 || a.crest > 18;
@@ -231,7 +251,7 @@ export const autoSettings = (a, base, presets) => {
   return {
     kind, styleId, report,
     settings: {
-      preset: styleId, eq, eqF: EQ_BANDS.map((b) => b.f), comp, sat: style.sat, width, target,
+      preset: styleId, eq, eqF: EQ_BANDS.map((b) => b.f), comp, sat: style.sat, width, target, deess, smooth,
       lowcut: true, noise, strength, hum, humHz: a.hum || base.humHz || 50,
       channels: kind === 'voice' ? 'mono' : a.channels === 2 ? 'stereo' : 'mono',
     },

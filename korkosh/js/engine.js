@@ -2,7 +2,7 @@
 // The same function builds the live preview (AudioContext) and the export (OfflineAudioContext),
 // so what you hear is what you download.
 //
-//   in → low cut → 5-band EQ → compressor → saturation → stereo width → output gain → limiter → out
+//   in → low cut → 5-band EQ → soften (harshness cut) → de-esser → compressor → saturation → stereo width → output gain → limiter → out
 
 export const EQ_BANDS = [
   { id: 'low', label: 'Bass', type: 'lowshelf', f: 90, q: 0.7 },
@@ -26,14 +26,15 @@ export const PRESETS = {
     clean: { label: 'Clean', eq: [0, 0, 0, 0, 0], comp: { on: false, threshold: -18, ratio: 2, attack: 20, release: 200 }, sat: 0, width: 100, target: -14 },
   },
   voice: {
-    pro: { label: 'Pro voice-over', eq: [1.5, -2.5, -0.5, 2.5, 2], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 120 }, sat: 12, width: 100, target: -14 },
-    conversational: { label: 'Conversational', eq: [0.5, -1.5, 0, 1.5, 1], comp: { on: true, threshold: -22, ratio: 2, attack: 15, release: 200 }, sat: 5, width: 100, target: -16 },
-    agent: { label: 'Agent / AI voice', eq: [-3, -2, 1, 4, 1.5], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 0, width: 100, target: -16 },
-    natural: { label: 'Natural', eq: [0, -1.5, 0, 1, 0.5], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 0, width: 100, target: -14 },
-    podcast: { label: 'Podcast', eq: [1, -3, -1, 3, 1], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 140 }, sat: 10, width: 100, target: -16 },
-    radio: { label: 'Radio', eq: [-2, 0, 2, 5, 1], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 25, width: 100, target: -14 },
-    deep: { label: 'Deep voice', eq: [3, 1, -1, 0, -1], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 10, width: 100, target: -14 },
-    clear: { label: 'Clear', eq: [0, -3, -1, 2.5, 3], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 0, width: 100, target: -14 },
+    pro: { label: 'Pro voice-over', eq: [1.5, -2.5, -0.5, 2.5, 2], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 120 }, sat: 12, width: 100, target: -14, deess: 40, smooth: 20 },
+    conversational: { label: 'Conversational', eq: [0.5, -1.5, 0, 1.5, 1], comp: { on: true, threshold: -22, ratio: 2, attack: 15, release: 200 }, sat: 5, width: 100, target: -16, deess: 30, smooth: 15 },
+    agent: { label: 'Agent / AI voice', eq: [-3, -2, 1, 4, 1.5], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 0, width: 100, target: -16, deess: 35, smooth: 10 },
+    soft: { label: 'Soften harsh voice', eq: [1.5, -1, -0.5, -1.5, -2], comp: { on: true, threshold: -22, ratio: 2.5, attack: 12, release: 180 }, sat: 15, width: 100, target: -16, deess: 70, smooth: 65 },
+    natural: { label: 'Natural', eq: [0, -1.5, 0, 1, 0.5], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 0, width: 100, target: -14, deess: 25, smooth: 10 },
+    podcast: { label: 'Podcast', eq: [1, -3, -1, 3, 1], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 140 }, sat: 10, width: 100, target: -16, deess: 35, smooth: 15 },
+    radio: { label: 'Radio', eq: [-2, 0, 2, 5, 1], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 25, width: 100, target: -14, deess: 30, smooth: 0 },
+    deep: { label: 'Deep voice', eq: [3, 1, -1, 0, -1], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 10, width: 100, target: -14, deess: 25, smooth: 10 },
+    clear: { label: 'Clear', eq: [0, -3, -1, 2.5, 3], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 0, width: 100, target: -14, deess: 30, smooth: 0 },
   },
 };
 
@@ -51,6 +52,8 @@ const satCurve = (amount) => {
 };
 
 const dbToGain = (db) => 10 ** (db / 20);
+// Web Audio reads lowpass/highpass Q in dB, so a linear Q (0.707 for Butterworth) is converted here.
+const qDb = (q) => 20 * Math.log10(q);
 
 export class Chain {
   constructor(ctx) {
@@ -60,9 +63,20 @@ export class Chain {
     this.input = c.createGain();
     this.input.channelCount = 2; this.input.channelCountMode = 'explicit'; this.input.channelInterpretation = 'speakers';
 
-    this.hp1 = c.createBiquadFilter(); this.hp1.type = 'highpass'; this.hp1.Q.value = 0.5412;
-    this.hp2 = c.createBiquadFilter(); this.hp2.type = 'highpass'; this.hp2.Q.value = 1.3066;
+    this.hp1 = c.createBiquadFilter(); this.hp1.type = 'highpass'; this.hp1.Q.value = qDb(0.5412);
+    this.hp2 = c.createBiquadFilter(); this.hp2.type = 'highpass'; this.hp2.Q.value = qDb(1.3066);
     this.eq = EQ_BANDS.map((b) => { const f = c.createBiquadFilter(); f.type = b.type; f.frequency.value = b.f; f.Q.value = b.q; f.gain.value = 0; return f; });
+
+    // Soften: a broad cut where a harsh (কর্কশ) voice pokes out, around 3 kHz.
+    this.smooth = c.createBiquadFilter(); this.smooth.type = 'peaking'; this.smooth.frequency.value = 3200; this.smooth.Q.value = 1.1; this.smooth.gain.value = 0;
+    // De-esser: split at 5.5 kHz (Linkwitz-Riley, so the bands sum back flat) and compress only the top band,
+    // which pulls sharp "s"/"sh" sounds down without dulling the rest of the voice.
+    const lr = (type) => [0, 1].map(() => { const f = c.createBiquadFilter(); f.type = type; f.frequency.value = 5500; f.Q.value = qDb(Math.SQRT1_2); return f; });
+    this.xLow = lr('lowpass'); this.xHigh = lr('highpass');
+    this.deComp = c.createDynamicsCompressor(); this.deComp.knee.value = 0;
+    // Browsers add automatic make-up gain to DynamicsCompressor; deTrim takes it back out so the de-esser only cuts.
+    this.deTrim = c.createGain(); this.deComp.attack.value = 0.001; this.deComp.release.value = 0.06;
+    this.deDry = c.createGain(); this.deWet = c.createGain(); this.deOut = c.createGain();
 
     this.comp = c.createDynamicsCompressor();
     this.comp.knee.value = 6;
@@ -94,7 +108,12 @@ export class Chain {
     this.input.connect(this.hp1); this.hp1.connect(this.hp2);
     let node = this.hp2;
     for (const f of this.eq) { node.connect(f); node = f; }
-    this.eqOut = node;
+    node.connect(this.smooth);
+    this.smooth.connect(this.deDry); this.deDry.connect(this.deOut);
+    this.smooth.connect(this.xLow[0]); this.xLow[0].connect(this.xLow[1]); this.xLow[1].connect(this.deWet);
+    this.smooth.connect(this.xHigh[0]); this.xHigh[0].connect(this.xHigh[1]); this.xHigh[1].connect(this.deComp); this.deComp.connect(this.deTrim); this.deTrim.connect(this.deWet);
+    this.deWet.connect(this.deOut);
+    this.eqOut = this.deOut;
     this.eqOut.connect(this.comp); this.comp.connect(this.makeup);
     this.eqOut.connect(this.compBypass);
     this.makeup.connect(this.satDry); this.makeup.connect(this.shaper);
@@ -113,12 +132,20 @@ export class Chain {
   }
 
   // Applies settings. `ramp` smooths live changes; offline renders set values at once.
-  apply(s, { loudnessGainDb = 0, limiter = true, ramp = true } = {}) {
+  apply(s, { loudnessGainDb = 0, inputLufs = NaN, limiter = true, ramp = true } = {}) {
     const t = this.ctx.currentTime;
     const set = (param, v) => { if (ramp) param.setTargetAtTime(v, t, 0.03); else param.value = v; };
     const lowcutHz = s.lowcut ? (s.mode === 'voice' ? 80 : 30) : 10;
     set(this.hp1.frequency, lowcutHz); set(this.hp2.frequency, lowcutHz);
     this.eq.forEach((f, i) => { set(f.gain, s.eq[i]); set(f.frequency, (s.eqF && s.eqF[i]) || EQ_BANDS[i].f); });
+    const smooth = s.smooth || 0, deess = s.deess || 0;
+    set(this.smooth.gain, -(smooth / 100) * 7);
+    // The de-esser follows the file's own loudness, so quiet and loud recordings get the same treatment.
+    const inLevel = Number.isFinite(inputLufs) ? inputLufs : -20;
+    const deT = Math.min(0, inLevel - 4 - (deess / 100) * 20), deR = 1 + (deess / 100) * 9;
+    set(this.deComp.threshold, deT); set(this.deComp.ratio, deR);
+    set(this.deTrim.gain, dbToGain(0.6 * deT * (1 - 1 / deR)));
+    set(this.deDry.gain, deess > 0 ? 0 : 1); set(this.deWet.gain, deess > 0 ? 1 : 0);
     const comp = s.comp;
     set(this.comp.threshold, comp.threshold); set(this.comp.ratio, comp.ratio);
     set(this.comp.attack, comp.attack / 1000); set(this.comp.release, comp.release / 1000);

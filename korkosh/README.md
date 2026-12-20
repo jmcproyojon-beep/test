@@ -53,6 +53,19 @@ Nothing is locked in afterwards: every value stays editable.
 
 This is signal analysis with rules, not a cloud AI model; the audio never leaves the browser. Any format the browser can decode works: WAV, MP3, M4A/AAC, FLAC, OGG/Opus, WebM, MP4/MOV video, and AIFF in Safari.
 
+## Harsh (কর্কশ) voice: Soften and De-esser
+
+- **Soften** is a broad cut around 3.2 kHz, where a scratchy or biting voice pokes out.
+- **De-esser** splits the signal at 5.5 kHz with a Linkwitz-Riley crossover, so the two bands sum back flat. It compresses only the top band, so sharp "s"/"sh" sounds come down while quiet highs pass untouched. Its threshold follows the file's own loudness.
+- **Action** measures how far the 2–5 kHz and 5–10 kHz regions sit above a smooth voice and sets both controls. The **Soften harsh voice** style applies them strongly.
+
+## Search (SEO)
+
+- **Page text:** a Bangla title and description, plus a Bangla guide and an FAQ on the page.
+- **Structured data (JSON-LD):** WebApplication and FAQPage.
+- **Sharing tags:** Open Graph, with `bn_BD` as the language.
+- **Crawling:** `robots.txt` and `sitemap.xml`.
+
 ## Run it
 
 Plain HTML, CSS and JavaScript, no build step, nothing to install. It needs a web server,
