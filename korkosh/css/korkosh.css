@@ -1,26 +1,26 @@
-/* Korkosh: "midnight studio". Deep indigo screens for the sound, soft lilac panels,
-   electric violet for action, hot pink for the mastered signal, amber for peaks. */
+/* Korkosh: "harvest". Forest green, mustard, orange and red (the user's palette):
+   deep green screens, green for action, mustard for the mastered signal, orange and red for peaks. */
 :root {
-  --bg: #f2eff8;
-  --panel: #ffffff;
-  --panel-2: #f6f3fb;
-  --ink: #1b1530;
-  --muted: #675e7f;
-  --line: #e0daea;
-  --accent: #6b3fe0;
+  --bg: #f6f3e7;
+  --panel: #fffdf5;
+  --panel-2: #f8f5ea;
+  --ink: #1c2410;
+  --muted: #636a53;
+  --line: #e4dfcb;
+  --accent: #396000;
   --accent-ink: #ffffff;
-  --accent-soft: #ebe4fd;
-  --signal: #e5484d;
-  --amber: #f5a524;
-  --screen: #17112d;
-  --screen-2: #100b21;
-  --screen-line: rgba(190, 170, 255, 0.10);
-  --screen-text: #a99dc9;
-  --screen-ink: #f1edff;
-  --wave-after: #ff5fa2;
-  --wave-before: #3d3360;
-  --glow: rgba(107, 63, 224, 0.10);
-  --shadow: 0 1px 0 rgba(27, 21, 48, 0.04), 0 14px 34px -20px rgba(43, 22, 110, 0.45);
+  --accent-soft: #e6eed3;
+  --signal: #fa3518;
+  --amber: #ff671a;
+  --screen: #142008;
+  --screen-2: #0d1605;
+  --screen-line: rgba(218, 183, 22, 0.10);
+  --screen-text: #b0bb93;
+  --screen-ink: #f6f4e6;
+  --wave-after: #dab716;
+  --wave-before: #36472a;
+  --glow: rgba(218, 183, 22, 0.14);
+  --shadow: 0 1px 0 rgba(28, 36, 16, 0.04), 0 14px 34px -20px rgba(57, 96, 0, 0.45);
   --font-brand: "Anek Bangla", "Hind Siliguri", system-ui, sans-serif;
   --font-body: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -28,17 +28,17 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c0917; --panel: #151025; --panel-2: #1c1631; --ink: #ece8f7; --muted: #998fb5; --line: #2a2342;
-    --accent: #9b7bff; --accent-ink: #150a33; --accent-soft: #261c4a; --signal: #ff6369; --amber: #ffb547;
-    --screen: #0a0716; --screen-2: #070511; --screen-line: rgba(170, 150, 255, 0.08); --screen-text: #8e83b0; --screen-ink: #f1edff;
-    --wave-after: #ff6fae; --wave-before: #2e2648; --glow: rgba(155, 123, 255, 0.10); --shadow: none; color-scheme: dark;
+    --bg: #0b1006; --panel: #121a0b; --panel-2: #182210; --ink: #eef0e2; --muted: #9ea58a; --line: #263018;
+    --accent: #dab716; --accent-ink: #1a1500; --accent-soft: #2b2a0c; --signal: #fa3518; --amber: #ff671a;
+    --screen: #080c04; --screen-2: #050802; --screen-line: rgba(218, 183, 22, 0.08); --screen-text: #a0aa86; --screen-ink: #f6f4e6;
+    --wave-after: #dab716; --wave-before: #2a3619; --glow: rgba(218, 183, 22, 0.08); --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c0917; --panel: #151025; --panel-2: #1c1631; --ink: #ece8f7; --muted: #998fb5; --line: #2a2342;
-  --accent: #9b7bff; --accent-ink: #150a33; --accent-soft: #261c4a; --signal: #ff6369; --amber: #ffb547;
-  --screen: #0a0716; --screen-2: #070511; --screen-line: rgba(170, 150, 255, 0.08); --screen-text: #8e83b0; --screen-ink: #f1edff;
-  --wave-after: #ff6fae; --wave-before: #2e2648; --glow: rgba(155, 123, 255, 0.10); --shadow: none; color-scheme: dark;
+  --bg: #0b1006; --panel: #121a0b; --panel-2: #182210; --ink: #eef0e2; --muted: #9ea58a; --line: #263018;
+  --accent: #dab716; --accent-ink: #1a1500; --accent-soft: #2b2a0c; --signal: #fa3518; --amber: #ff671a;
+  --screen: #080c04; --screen-2: #050802; --screen-line: rgba(218, 183, 22, 0.08); --screen-text: #a0aa86; --screen-ink: #f6f4e6;
+  --wave-after: #dab716; --wave-before: #2a3619; --glow: rgba(218, 183, 22, 0.08); --shadow: none; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }

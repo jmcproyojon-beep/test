@@ -454,7 +454,7 @@ const drawEq = () => {
   for (const f of [eqChain.hp1, eqChain.hp2, ...eqChain.eq]) { f.getFrequencyResponse(FREQS, mag, ph); for (let i = 0; i < mag.length; i++) total[i] += 20 * Math.log10(mag[i] || 1e-9); }
   const y = (db) => h / 2 - (Math.max(-15, Math.min(15, db)) / 15) * (h / 2 - 8 * dpr);
   const x = (i) => (i / (FREQS.length - 1)) * w;
-  g.strokeStyle = 'rgba(190,170,255,0.15)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(218,183,22,0.14)'; g.lineWidth = 1;
   for (const db of [-12, -6, 0, 6, 12]) { g.beginPath(); g.moveTo(0, y(db)); g.lineTo(w, y(db)); g.stroke(); }
   g.fillStyle = css('--screen-text'); g.font = `${9 * dpr}px "IBM Plex Mono", monospace`;
   for (const [hz, label] of [[100, '100'], [1000, '1k'], [10000, '10k']]) { const xi = (Math.log(hz / 20) / Math.log(1000)) * w; g.fillRect(xi, 0, 1, h); g.fillText(label, xi + 3 * dpr, h - 4 * dpr); }
