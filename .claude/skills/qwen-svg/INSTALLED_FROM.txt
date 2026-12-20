@@ -1,0 +1,23 @@
+Qwen-SVG (QwenLM): https://github.com/QwenLM/Qwen-SVG @ bb976b0 (2026-12-11)
+Tech report: "Qwen-SVG" tech report PDF in that repo (arXiv 2612.15631).
+
+What upstream ships: README.md, README.zh-CN.md and the tech report PDF only. There are no model weights, no code
+and no decoder (as of bb976b0), and nothing official is on Hugging Face. So this skill is NOT a copy of upstream. It
+is a working implementation of the document format the report describes, written for this repo:
+  scripts/codeaudio.py        CodeAudio encoder + reference decoder (report section 3.3, Eq. 1-3); own "-bandx" background layer
+  scripts/codeaudio-player.js in-browser decoder/player that is inlined into the SVG with --player
+  scripts/render_svg.mjs      Playwright frame-seeking renderer -> MP4 (CodeAudio or --audio file muxed) / PNG stills
+  scripts/embed_font.py       @font-face data-URL embedding (Google Fonts or local file), for Bangla <text>
+  scripts/check_decoders.mjs  browser vs Python decoder parity check
+  examples/teatime.svg        original example scene using all four layers
+
+Verified in this container (Chromium from /opt/pw-browsers, node 22, python 3.13 + numpy, ffmpeg):
+  - MDCT analysis/synthesis is perfect-reconstruction (max error 4e-13 before quantisation)
+  - round trip at the default 48 bins: 12.4 dB SNR, 15 KB for 3 s of test audio
+  - check_decoders.mjs examples/teatime.svg -> MATCH (max difference 3e-5, i.e. 16-bit rounding)
+  - render_svg.mjs examples/teatime.svg -> 5 s 720x720 MP4 with the CodeAudio soundtrack; stills checked by eye
+  - --audio override, --no-audio and a 1080x1920 still all work
+  - embed_font.py --google "Hind Siliguri:600" renders Bangla conjuncts correctly (this container has no Bangla font)
+
+Update: if QwenLM later releases code or a decoder, compare its CodeAudio decoder with codeaudio.py decode
+(official profile "...-legacybg") and replace the "-bandx" layer with the official one.
