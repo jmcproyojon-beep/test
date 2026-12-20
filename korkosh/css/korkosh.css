@@ -1,24 +1,26 @@
-/* Korkosh: "signal on slate". A dark glass screen for the sound, cool mist panels,
-   kingfisher teal for action and sindoor red for recording and peaks. */
+/* Korkosh: "midnight studio". Deep indigo screens for the sound, soft lilac panels,
+   electric violet for action, hot pink for the mastered signal, amber for peaks. */
 :root {
-  --bg: #e9eef1;
-  --panel: #fbfcfd;
-  --panel-2: #f1f5f7;
-  --ink: #0f1f29;
-  --muted: #566873;
-  --line: #d3dde2;
-  --accent: #0b7a75;
+  --bg: #f2eff8;
+  --panel: #ffffff;
+  --panel-2: #f6f3fb;
+  --ink: #1b1530;
+  --muted: #675e7f;
+  --line: #e0daea;
+  --accent: #6b3fe0;
   --accent-ink: #ffffff;
-  --accent-soft: #d9efed;
-  --signal: #d9472f;
-  --amber: #e0a422;
-  --screen: #0e1b23;
-  --screen-2: #0a151c;
-  --screen-line: rgba(140, 190, 200, 0.10);
-  --screen-text: #9fb8c2;
-  --wave-after: #3ccfc2;
-  --wave-before: #3d5562;
-  --shadow: 0 1px 0 rgba(15, 31, 41, 0.04), 0 12px 32px -20px rgba(15, 31, 41, 0.4);
+  --accent-soft: #ebe4fd;
+  --signal: #e5484d;
+  --amber: #f5a524;
+  --screen: #17112d;
+  --screen-2: #100b21;
+  --screen-line: rgba(190, 170, 255, 0.10);
+  --screen-text: #a99dc9;
+  --screen-ink: #f1edff;
+  --wave-after: #ff5fa2;
+  --wave-before: #3d3360;
+  --glow: rgba(107, 63, 224, 0.10);
+  --shadow: 0 1px 0 rgba(27, 21, 48, 0.04), 0 14px 34px -20px rgba(43, 22, 110, 0.45);
   --font-brand: "Anek Bangla", "Hind Siliguri", system-ui, sans-serif;
   --font-body: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -26,22 +28,22 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #091015; --panel: #101a21; --panel-2: #15212a; --ink: #e3ecf0; --muted: #8b9ea9; --line: #22313a;
-    --accent: #2bbdb2; --accent-ink: #032220; --accent-soft: #0f2f2d; --signal: #ff6a52; --amber: #f0b63a;
-    --screen: #050d12; --screen-2: #03090d; --screen-line: rgba(120, 180, 190, 0.08); --screen-text: #7f9aa5;
-    --wave-after: #45ddd0; --wave-before: #2a3e49; --shadow: none; color-scheme: dark;
+    --bg: #0c0917; --panel: #151025; --panel-2: #1c1631; --ink: #ece8f7; --muted: #998fb5; --line: #2a2342;
+    --accent: #9b7bff; --accent-ink: #150a33; --accent-soft: #261c4a; --signal: #ff6369; --amber: #ffb547;
+    --screen: #0a0716; --screen-2: #070511; --screen-line: rgba(170, 150, 255, 0.08); --screen-text: #8e83b0; --screen-ink: #f1edff;
+    --wave-after: #ff6fae; --wave-before: #2e2648; --glow: rgba(155, 123, 255, 0.10); --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #091015; --panel: #101a21; --panel-2: #15212a; --ink: #e3ecf0; --muted: #8b9ea9; --line: #22313a;
-  --accent: #2bbdb2; --accent-ink: #032220; --accent-soft: #0f2f2d; --signal: #ff6a52; --amber: #f0b63a;
-  --screen: #050d12; --screen-2: #03090d; --screen-line: rgba(120, 180, 190, 0.08); --screen-text: #7f9aa5;
-  --wave-after: #45ddd0; --wave-before: #2a3e49; --shadow: none; color-scheme: dark;
+  --bg: #0c0917; --panel: #151025; --panel-2: #1c1631; --ink: #ece8f7; --muted: #998fb5; --line: #2a2342;
+  --accent: #9b7bff; --accent-ink: #150a33; --accent-soft: #261c4a; --signal: #ff6369; --amber: #ffb547;
+  --screen: #0a0716; --screen-2: #070511; --screen-line: rgba(170, 150, 255, 0.08); --screen-text: #8e83b0; --screen-ink: #f1edff;
+  --wave-after: #ff6fae; --wave-before: #2e2648; --glow: rgba(155, 123, 255, 0.10); --shadow: none; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased; }
+body { background: radial-gradient(1200px 600px at 85% -10%, var(--glow), transparent 60%), radial-gradient(900px 500px at -10% 10%, var(--glow), transparent 60%), var(--bg); background-attachment: fixed; color: var(--ink); font: 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; color: inherit; }
 h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
 a { color: var(--accent); }
@@ -102,11 +104,11 @@ kbd { font: 500 .7rem var(--font-mono); border: 1px solid currentColor; border-r
 .spectrum { width: 100%; height: 90px; display: block; background: var(--screen-2); border-radius: 4px 4px 12px 12px; }
 .empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--screen-text); gap: 2px; padding: 12px; }
 .empty p { margin: 0; }
-.empty .big { color: #dceef2; font: 700 1.15rem var(--font-brand); }
+.empty .big { color: var(--screen-ink); font: 700 1.15rem var(--font-brand); }
 .empty-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
-.empty-actions button:not(.primary) { background: transparent; color: #dceef2; border-color: rgba(220,238,242,.3); }
+.empty-actions button:not(.primary) { background: transparent; color: var(--screen-ink); border-color: rgba(241,237,255,.3); }
 
-.meter { grid-area: meter; background: var(--screen); color: #dceef2; border-radius: 12px; padding: 14px; display: grid; gap: 10px; align-content: start; }
+.meter { grid-area: meter; background: var(--screen); color: var(--screen-ink); border-radius: 12px; padding: 14px; display: grid; gap: 10px; align-content: start; }
 .meter .k { font: 500 .72rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--screen-text); }
 .lufs-big { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
 .lufs-big .k { grid-column: 1 / -1; }
