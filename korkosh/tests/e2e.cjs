@@ -47,7 +47,7 @@ const makeSong = (f, secs = 180) => sh(`ffmpeg -v error -y -f lavfi -i "aevalsrc
   const preset = async (id) => { await page.click(`#presets button[data-id="${id}"]`); };
   const T = async (name, fn) => { try { await fn(); } catch (e) { log(name, false, String(e.message).slice(0, 300)); } };
 
-  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.goto(process.env.BASE_URL || `http://127.0.0.1:${PORT}/`);
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(SHOTS, 'korkosh-empty.png') });
 
