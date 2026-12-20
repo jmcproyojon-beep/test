@@ -28,6 +28,31 @@ set to the loudness you pick. Nothing is uploaded.
 
 Keys: **Space** play/pause · **B** mastered/original · **L** loop.
 
+## Action: one-press automatic clean or master
+
+![Action applied to a song](docs/action.jpg)
+
+After you open or record audio, Korkosh listens to it once in a background worker (`js/analyse.js`):
+
+- **Voice or music?** It looks at pauses near the noise floor, level movement, stereo side energy and low-end share.
+- **Noise and hum.** It measures the noise floor, the speech-to-noise ratio, and 50/60 Hz hum (Goertzel).
+- **Tone.** It takes a 1/6-octave spectrum and compares it with a target curve for voice or for music.
+- **Dynamics.** It measures crest factor, loudness range and stereo width.
+
+Press **Action** and it sets everything from that analysis:
+
+- **Voice** (it switches to Voice mode if needed): noise removal strength, hum filter, a corrective EQ, a compressor and mono −14/−16 LUFS. The style follows the chosen voice-over mode: **Pro voice-over**, **Conversational** or **Agent / AI voice**.
+- **Music:** a corrective EQ, compressor ratio and threshold from the dynamics, width, and loudness.
+
+A report lists each decision and why. The signal-chain map shows every stage with its value. **Undo action** brings your previous settings back.
+
+Nothing is locked in afterwards: every value stays editable.
+
+- **EQ graph:** your audio's spectrum, the EQ curve and the predicted result. Drag a numbered dot left/right for frequency and up/down for gain; double-click to reset.
+- **Compressor graph:** drag the knee to set the threshold and the top dot to set the ratio. It shows live gain reduction while playing.
+
+This is signal analysis with rules, not a cloud AI model; the audio never leaves the browser. Any format the browser can decode works: WAV, MP3, M4A/AAC, FLAC, OGG/Opus, WebM, MP4/MOV video, and AIFF in Safari.
+
 ## Run it
 
 Plain HTML, CSS and JavaScript, no build step, nothing to install. It needs a web server,
@@ -83,3 +108,7 @@ node korkosh/tests/e2e.cjs                # full browser run (needs Playwright +
 | A/B, loop, seek, live meters, EQ curve, saved settings, recording, dark theme, phone | all pass; no page errors |
 
 ![Phone, dark theme](docs/phone.jpg)
+
+---
+
+© 2026 [Rapar Rubel (Rubel Miah)](https://rubelpublic.github.io/) · Portfolio: [rubelpublic.github.io](https://rubelpublic.github.io/)

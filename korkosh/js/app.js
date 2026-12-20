@@ -3,6 +3,7 @@
 
 import { SR, downmix, encodeWav } from './dsp.js';
 import { Chain, EQ_BANDS, PRESETS, renderOffline } from './engine.js';
+import { autoSettings, SPEC_POINTS, specFreq } from './analyse.js';
 
 const $ = (id) => document.getElementById(id);
 const CHUNK = 20 * SR;
@@ -19,9 +20,9 @@ const SETTINGS_KEY = 'korkosh.v2';
 const THEME_KEY = 'korkosh.theme';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target }; };
+const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], eqF: EQ_BANDS.map((b) => b.f), comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target }; };
 const modeDefaults = (mode) => {
-  const preset = mode === 'song' ? 'balanced' : 'natural';
+  const preset = mode === 'song' ? 'balanced' : 'pro';
   return {
     mode, preset, ...presetValues(mode, preset),
     lowcut: true, noise: mode === 'voice', strength: 85, hum: mode === 'voice', humHz: 50,
@@ -46,6 +47,7 @@ const app = {
   source: null,        // what feeds the chain: original, or cleaned when noise/hum removal is on
   cleanKey: '', cleanVersion: 0,
   lufsOrig: NaN, gainDb: 0, analysisVersion: 0,
+  inspect: null, inspectVersion: 0, // what the analysis found (voice or music, noise, hum, spectrum)
   exporting: false,
 };
 
@@ -200,7 +202,7 @@ let applyQueued = false;
 const liveApply = () => {
   if (applyQueued) return;
   applyQueued = true;
-  requestAnimationFrame(() => { applyQueued = false; if (chain) chain.apply(S, { loudnessGainDb: app.gainDb }); applyAB(); drawEq(); });
+  requestAnimationFrame(() => { applyQueued = false; if (chain) chain.apply(S, { loudnessGainDb: app.gainDb }); applyAB(); drawEq(); drawComp(); renderChain(); });
 };
 const changed = ({ analysis = true, clean = false } = {}) => {
   save(); liveApply(); updateExportLine();
@@ -312,6 +314,67 @@ const setOriginal = async (channels, name, videoFile = null) => {
   call(workers[0], { type: 'lufs', channels }).then(({ lufs }) => { app.lufsOrig = lufs; applyAB(); setStatus(`Ready · ${fmt(duration())} · ${ch} · original ${num(lufs)} LUFS → target ${num(S.target, 0)} LUFS`, 'ok'); }).catch(() => {});
   scheduleClean();
   scheduleAnalysis();
+  inspectAudio(channels);
+};
+
+// Listens to the file once (voice or music, noise, hum, tone, dynamics) so Action can set everything.
+const inspectAudio = (channels) => {
+  app.inspect = null; renderAction(); $('report').innerHTML = ''; $('undoAuto').hidden = true;
+  const v = ++app.inspectVersion;
+  call(workers[workers.length > 1 ? 1 : 0], { type: 'analyse', channels })
+    .then(({ analysis }) => { if (v !== app.inspectVersion) return; app.inspect = analysis; renderAction(); renderPresets(); drawEq(); })
+    .catch((err) => { if (v === app.inspectVersion) setStatus(`Analysis failed: ${err.message}`, 'err'); });
+};
+
+// ---------- Action: automatic clean or master ----------
+let undoSnap = null;
+const renderAction = () => {
+  const a = app.inspect, btn = $('actionBtn');
+  btn.disabled = !a;
+  btn.classList.toggle('busy', Boolean(app.original && !a));
+  $('actionSub').textContent = !app.original ? 'Open or record audio first'
+    : !a ? 'Listening to your audio…'
+    : a.kind === 'voice' ? 'Voice found · press to auto clean & polish' : 'Music found · press to auto master';
+};
+const renderReport = (res) => {
+  const icon = { detect: '◉', clean: '✧', hum: '∿', eq: '≋', comp: '◢', width: '↔', loud: '▲' };
+  $('report').innerHTML = res.report.map((r) => `<li data-k="${r.k}"><i>${icon[r.k] || '•'}</i><b>${r.t}</b><span>${r.d}</span></li>`).join('');
+};
+const runAction = (styleId) => {
+  const a = app.inspect; if (!a) return;
+  if (!undoSnap) undoSnap = clone(all);
+  const base = { ...S, preset: styleId || (S.preset === 'auto' ? S.autoStyle : S.preset) };
+  if (a.kind !== S.mode) base.preset = '';
+  const res = autoSettings(a, base, PRESETS);
+  if (res.kind !== S.mode) { all.mode = res.kind; S = all[res.kind]; }
+  Object.assign(S, clone(res.settings), { preset: 'auto', autoStyle: res.styleId });
+  syncUI(); changed({ clean: true }); setAB('after');
+  renderReport(res);
+  $('undoAuto').hidden = false;
+  setStatus(`Action applied: ${res.kind === 'voice' ? 'voice cleaned & polished' : 'song mastered'} in “${PRESETS[res.kind][res.styleId].label}” style. Everything below stays editable.`, 'ok');
+  if (!playing) play();
+};
+const undoAction = () => {
+  if (!undoSnap) return;
+  Object.assign(all, undoSnap); S = all[all.mode]; undoSnap = null;
+  syncUI(); changed({ clean: true });
+  $('undoAuto').hidden = true; $('report').innerHTML = '<li><i>↺</i><b>Undone</b><span>your previous settings are back</span></li>';
+};
+
+// ---------- signal chain map ----------
+const renderChain = () => {
+  const eqOn = S.eq.some((v) => v);
+  const nodes = [
+    ['Clean', S.noise || S.hum, [S.noise && `AI ${S.strength}%`, S.hum && `hum ${S.humHz} Hz`].filter(Boolean).join(' · ') || 'off', 'cleanH'],
+    ['Low cut', S.lowcut, S.lowcut ? `${S.mode === 'voice' ? 80 : 30} Hz` : 'off', 'eqH'],
+    ['EQ', eqOn, eqOn ? S.eq.map((v) => fmtDb(v)).join(' ') : 'flat', 'eqH'],
+    ['Compressor', S.comp.on, S.comp.on ? `${S.comp.ratio}:1 at ${num(S.comp.threshold, 0)}` : 'off', 'dynH'],
+    ['Warmth', S.sat > 0, `${S.sat}%`, 'dynH'],
+    ['Width', S.width !== 100, `${S.width}%`, 'dynH'],
+    ['Loudness', true, `${num(S.target, 0)} LUFS`, 'exportH'],
+    ['Limiter', true, `${num(S.ceiling, 0)} dBTP`, 'exportH'],
+  ];
+  $('chainMap').innerHTML = nodes.map(([t, on, v, go]) => `<button class="node${on ? ' on' : ''}" data-go="${go}"><b>${t}</b><span>${v}</span></button>`).join('<i class="arrow" aria-hidden="true"></i>');
 };
 
 const openFile = async (file) => {
@@ -322,7 +385,7 @@ const openFile = async (file) => {
     const isVideo = /^video\//.test(file.type) || /\.(mp4|mov|m4v)$/i.test(file.name);
     await setOriginal(channels, file.name, isVideo ? file : null);
   } catch {
-    setStatus(`“${file.name}” could not be opened. Try WAV, MP3, M4A, FLAC or MP4.`, 'err');
+    setStatus(`“${file.name}” could not be decoded by this browser. WAV, MP3, M4A/AAC, FLAC, OGG, Opus and MP4 work everywhere; for other formats, convert to WAV or MP3 first.`, 'err');
   }
 };
 const openSample = async () => {
@@ -438,34 +501,147 @@ const drawMeters = () => {
   }
 };
 
-const draw = () => { $('tNow').textContent = fmt(now()); drawWave(); drawSpectrum(); drawMeters(); };
+let compTick = 0;
+const draw = () => { $('tNow').textContent = fmt(now()); drawWave(); drawSpectrum(); drawMeters(); if (playing && ++compTick % 6 === 0) drawComp(); };
 const loop = () => { draw(); if (playing || specState.some((v) => v > 0.01)) raf = requestAnimationFrame(loop); };
 
-// EQ curve: real filter responses from an off-screen copy of the chain.
+// EQ graph: your audio's measured spectrum, the EQ curve, and draggable band dots.
 let eqChain = null;
 const FREQS = new Float32Array(200).map((_, i) => 20 * 1000 ** (i / 199));
+const SPECF = new Float32Array(SPEC_POINTS).map((_, i) => specFreq(i));
+const BAND_RANGE = [[30, 300], [100, 1000], [300, 4000], [1200, 9000], [4000, 18000]];
+let eqHandles = [];
+const eqGeom = () => {
+  const cv = $('eqCurve'), dpr = window.devicePixelRatio || 1;
+  const w = cv.width, h = cv.height, pad = 10 * dpr;
+  return {
+    w, h, dpr,
+    x: (f) => (Math.log(f / 20) / Math.log(1000)) * w,
+    f: (x) => 20 * 1000 ** Math.max(0, Math.min(1, x / w)),
+    y: (db) => h / 2 - (Math.max(-15, Math.min(15, db)) / 15) * (h / 2 - pad),
+    db: (y) => ((h / 2 - y) / (h / 2 - pad)) * 15,
+  };
+};
+const response = (freqs) => {
+  const total = new Float32Array(freqs.length), mag = new Float32Array(freqs.length), ph = new Float32Array(freqs.length);
+  for (const f of [eqChain.hp1, eqChain.hp2, ...eqChain.eq]) { f.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < mag.length; i++) total[i] += 20 * Math.log10(mag[i] || 1e-9); }
+  return total;
+};
 const drawEq = () => {
   const { g, w, h, dpr } = fitCanvas($('eqCurve'));
+  const G = eqGeom();
   g.clearRect(0, 0, w, h);
   if (!eqChain) eqChain = new Chain(new OfflineAudioContext(2, 128, SR));
   eqChain.apply(S, { ramp: false });
-  const total = new Float32Array(FREQS.length);
-  const mag = new Float32Array(FREQS.length), ph = new Float32Array(FREQS.length);
-  for (const f of [eqChain.hp1, eqChain.hp2, ...eqChain.eq]) { f.getFrequencyResponse(FREQS, mag, ph); for (let i = 0; i < mag.length; i++) total[i] += 20 * Math.log10(mag[i] || 1e-9); }
-  const y = (db) => h / 2 - (Math.max(-15, Math.min(15, db)) / 15) * (h / 2 - 8 * dpr);
-  const x = (i) => (i / (FREQS.length - 1)) * w;
+  const total = response(FREQS);
   g.strokeStyle = 'rgba(218,183,22,0.14)'; g.lineWidth = 1;
-  for (const db of [-12, -6, 0, 6, 12]) { g.beginPath(); g.moveTo(0, y(db)); g.lineTo(w, y(db)); g.stroke(); }
+  for (const db of [-12, -6, 0, 6, 12]) { g.beginPath(); g.moveTo(0, G.y(db)); g.lineTo(w, G.y(db)); g.stroke(); }
   g.fillStyle = css('--screen-text'); g.font = `${9 * dpr}px "IBM Plex Mono", monospace`;
-  for (const [hz, label] of [[100, '100'], [1000, '1k'], [10000, '10k']]) { const xi = (Math.log(hz / 20) / Math.log(1000)) * w; g.fillRect(xi, 0, 1, h); g.fillText(label, xi + 3 * dpr, h - 4 * dpr); }
+  for (const [hz, label] of [[50, '50'], [100, '100'], [500, '500'], [1000, '1k'], [5000, '5k'], [10000, '10k']]) { const xi = G.x(hz); g.fillRect(xi, 0, 1, h); g.fillText(label, xi + 3 * dpr, h - 4 * dpr); }
+  // measured spectrum of the file (before), and what the EQ makes of it (after)
+  if (app.inspect) {
+    const spec = app.inspect.spectrum, rf = response(SPECF);
+    const mids = spec.filter((_, i) => SPECF[i] > 100 && SPECF[i] < 10000).sort((a, b) => a - b);
+    const ref = mids[Math.floor(mids.length / 2)] || 0;
+    const ys = (db) => h / 2 - (Math.max(-30, Math.min(30, db)) / 30) * (h / 2 - 10 * dpr);
+    g.beginPath(); g.moveTo(0, h);
+    for (let i = 0; i < SPEC_POINTS; i++) g.lineTo(G.x(SPECF[i]), ys(spec[i] - ref));
+    g.lineTo(w, h); g.closePath(); g.fillStyle = 'rgba(176,187,147,0.16)'; g.fill();
+    g.beginPath();
+    for (let i = 0; i < SPEC_POINTS; i++) (i ? g.lineTo : g.moveTo).call(g, G.x(SPECF[i]), ys(spec[i] - ref + rf[i]));
+    g.strokeStyle = css('--amber'); g.lineWidth = 1.5 * dpr; g.setLineDash([4 * dpr, 3 * dpr]); g.stroke(); g.setLineDash([]);
+  }
   const fill = g.createLinearGradient(0, 0, 0, h);
   fill.addColorStop(0, css('--wave-after') + '55'); fill.addColorStop(1, css('--wave-after') + '00');
-  g.beginPath(); g.moveTo(0, y(0));
-  for (let i = 0; i < FREQS.length; i++) g.lineTo(x(i), y(total[i]));
-  g.lineTo(w, y(0)); g.closePath(); g.fillStyle = fill; g.fill();
+  g.beginPath(); g.moveTo(0, G.y(0));
+  for (let i = 0; i < FREQS.length; i++) g.lineTo(G.x(FREQS[i]), G.y(total[i]));
+  g.lineTo(w, G.y(0)); g.closePath(); g.fillStyle = fill; g.fill();
   g.beginPath();
-  for (let i = 0; i < FREQS.length; i++) (i ? g.lineTo : g.moveTo).call(g, x(i), y(total[i]));
+  for (let i = 0; i < FREQS.length; i++) (i ? g.lineTo : g.moveTo).call(g, G.x(FREQS[i]), G.y(total[i]));
   g.strokeStyle = css('--wave-after'); g.lineWidth = 2 * dpr; g.stroke();
+  // band dots
+  eqHandles = EQ_BANDS.map((b, i) => ({ x: G.x(S.eqF[i]), y: G.y(S.eq[i]) }));
+  eqHandles.forEach((p, i) => {
+    g.beginPath(); g.arc(p.x, p.y, (i === eqDrag ? 9 : 7) * dpr, 0, Math.PI * 2);
+    g.fillStyle = i === eqDrag ? css('--amber') : css('--wave-after'); g.fill();
+    g.lineWidth = 2 * dpr; g.strokeStyle = css('--screen'); g.stroke();
+    g.fillStyle = css('--screen-ink'); g.font = `600 ${9 * dpr}px "IBM Plex Mono", monospace`;
+    g.fillText(String(i + 1), p.x - 3 * dpr, p.y - 11 * dpr);
+  });
+  g.font = `${9 * dpr}px "IBM Plex Mono", monospace`;
+  if (app.inspect) {
+    g.fillStyle = 'rgba(176,187,147,0.8)'; g.fillText('▇ your audio', 8 * dpr, 13 * dpr);
+    g.fillStyle = css('--amber'); g.fillText('┅ after EQ', 104 * dpr, 13 * dpr);
+  }
+  g.fillStyle = css('--wave-after'); g.fillText('● drag to edit', w - 92 * dpr, 13 * dpr);
+};
+let eqDrag = -1;
+const nearestHandle = (handles, e, cv, max = 24) => {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
+  let best = -1, bd = max * dpr;
+  handles.forEach((p, i) => { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = i; } });
+  return { best, px, py };
+};
+const setBandFromGraph = (i, px, py) => {
+  const G = eqGeom();
+  const [lo, hi] = BAND_RANGE[i];
+  const f = Math.max(lo, Math.min(hi, G.f(px)));
+  S.eqF[i] = f >= 1000 ? Math.round(f / 50) * 50 : Math.round(f / 5) * 5;
+  S.eq[i] = Math.max(-12, Math.min(12, Math.round(G.db(py) * 2) / 2));
+  $(`eq${i}`).value = S.eq[i]; $(`eqv${i}`).textContent = fmtDb(S.eq[i]); $(`eqf${i}`).textContent = fmtHz(S.eqF[i]);
+  markCustom(); changed();
+};
+
+// Compressor graph: input level → output level. Drag the knee (threshold) and the top end (ratio).
+let compHandles = [], compDrag = -1;
+const compGeom = () => {
+  const cv = $('compGraph'), dpr = window.devicePixelRatio || 1, pad = 16 * dpr;
+  const w = cv.width, h = cv.height;
+  return { w, h, dpr, pad, X: (d) => pad + ((d + 60) / 60) * (w - 2 * pad), Y: (d) => h - pad - ((d + 60) / 60) * (h - 2 * pad), dX: (x) => ((x - pad) / (w - 2 * pad)) * 60 - 60, dY: (y) => ((h - pad - y) / (h - 2 * pad)) * 60 - 60 };
+};
+const drawComp = () => {
+  const cv = $('compGraph'); if (!cv) return;
+  const { g, w, h, dpr } = fitCanvas(cv);
+  const G = compGeom();
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(218,183,22,0.14)'; g.lineWidth = 1;
+  g.fillStyle = css('--screen-text'); g.font = `${9 * dpr}px "IBM Plex Mono", monospace`;
+  for (const d of [-48, -36, -24, -12, 0]) {
+    g.beginPath(); g.moveTo(G.X(d), G.pad); g.lineTo(G.X(d), h - G.pad); g.stroke();
+    g.beginPath(); g.moveTo(G.pad, G.Y(d)); g.lineTo(w - G.pad, G.Y(d)); g.stroke();
+    g.fillText(String(d), G.X(d) - 6 * dpr, h - 4 * dpr);
+  }
+  g.setLineDash([3 * dpr, 3 * dpr]); g.beginPath(); g.moveTo(G.X(-60), G.Y(-60)); g.lineTo(G.X(0), G.Y(0)); g.stroke(); g.setLineDash([]);
+  const { threshold: t, ratio: r, on } = S.comp;
+  const out = (x) => (x < t ? x : t + (x - t) / r);
+  g.beginPath();
+  for (let x = -60; x <= 0; x += 0.5) (x === -60 ? g.moveTo : g.lineTo).call(g, G.X(x), G.Y(out(x)));
+  g.strokeStyle = on ? css('--wave-after') : css('--screen-text'); g.lineWidth = 2.5 * dpr; g.stroke();
+  // shaded "squeezed" area
+  if (on) { g.beginPath(); g.moveTo(G.X(t), G.Y(t)); g.lineTo(G.X(0), G.Y(0)); g.lineTo(G.X(0), G.Y(out(0))); g.closePath(); g.fillStyle = css('--amber') + '33'; g.fill(); }
+  compHandles = [{ x: G.X(t), y: G.Y(t) }, { x: G.X(0), y: G.Y(out(0)) }];
+  compHandles.forEach((p, i) => {
+    g.beginPath(); g.arc(p.x, p.y, (i === compDrag ? 9 : 7) * dpr, 0, Math.PI * 2);
+    g.fillStyle = i === compDrag ? css('--amber') : css('--wave-after'); g.fill(); g.lineWidth = 2 * dpr; g.strokeStyle = css('--screen'); g.stroke();
+  });
+  g.fillStyle = css('--screen-ink'); g.font = `600 ${10 * dpr}px "IBM Plex Mono", monospace`;
+  g.fillText(`threshold ${num(t, 0)} dB`, G.pad + 4 * dpr, G.pad + 10 * dpr);
+  g.fillText(`ratio ${r}:1`, G.pad + 4 * dpr, G.pad + 24 * dpr);
+  // live gain reduction
+  if (playing && chain && on) { const gr = -chain.comp.reduction; g.fillStyle = css('--amber'); g.fillText(`squeezing ${gr.toFixed(1)} dB`, G.pad + 4 * dpr, G.pad + 38 * dpr); }
+};
+const setCompFromGraph = (i, px, py) => {
+  const G = compGeom();
+  if (i === 0) S.comp.threshold = Math.max(-40, Math.min(0, Math.round(G.dX(px))));
+  else {
+    const t = S.comp.threshold, o = Math.min(-0.1, Math.max(t + 0.1, G.dY(py)));
+    S.comp.ratio = Math.max(1, Math.min(10, Math.round(((0 - t) / (o - t)) * 10) / 10));
+  }
+  if (!S.comp.on) { S.comp.on = true; $('compOn').checked = true; $('compControls').classList.remove('off'); }
+  $('cThr').value = S.comp.threshold; $('cThrOut').textContent = `${num(S.comp.threshold, 0)} dB`;
+  setSeg('cRatio', S.comp.ratio); $('cRatioOut').textContent = `${S.comp.ratio}:1`;
+  markCustom(); changed();
 };
 
 // ---------- recording ----------
@@ -561,6 +737,13 @@ const exportFile = async () => {
 const setSeg = (id, value) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === String(value))); };
 const renderPresets = () => {
   $('presets').innerHTML = '';
+  $('presetLabel').textContent = S.mode === 'voice' ? 'Voice style' : 'Preset';
+  if (S.preset === 'auto') {
+    const b = document.createElement('button');
+    b.className = 'auto'; b.dataset.id = 'auto'; b.setAttribute('aria-pressed', 'true');
+    b.textContent = `✦ Auto · ${PRESETS[S.mode][S.autoStyle]?.label || ''}`;
+    $('presets').append(b);
+  }
   for (const [id, p] of Object.entries(PRESETS[S.mode])) {
     const b = document.createElement('button');
     b.textContent = p.label; b.dataset.id = id; b.setAttribute('aria-pressed', String(S.preset === id));
@@ -568,17 +751,18 @@ const renderPresets = () => {
   }
 };
 const buildEqBands = () => {
-  $('eqBands').innerHTML = EQ_BANDS.map((b, i) => `<div class="band"><b id="eqv${i}">0</b><input type="range" id="eq${i}" min="-12" max="12" step="0.5" aria-label="${b.label} (dB)"><span>${b.label}</span><small>${b.f >= 1000 ? `${b.f / 1000}k` : b.f} Hz</small></div>`).join('');
+  $('eqBands').innerHTML = EQ_BANDS.map((b, i) => `<div class="band"><b id="eqv${i}">0</b><input type="range" id="eq${i}" min="-12" max="12" step="0.5" aria-label="${b.label} (dB)"><span>${b.label}</span><small id="eqf${i}">${fmtHz(b.f)}</small></div>`).join('');
 };
+const fmtHz = (f) => (f >= 1000 ? `${+(f / 1000).toFixed(2)}k Hz` : `${Math.round(f)} Hz`);
 const fmtDb = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
 const syncUI = () => {
   for (const b of $('modeTabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode));
   renderPresets();
-  S.eq.forEach((v, i) => { $(`eq${i}`).value = v; $(`eqv${i}`).textContent = fmtDb(v); });
+  S.eq.forEach((v, i) => { $(`eq${i}`).value = v; $(`eqv${i}`).textContent = fmtDb(v); $(`eqf${i}`).textContent = fmtHz(S.eqF[i]); });
   $('lowcutOn').checked = S.lowcut; $('lowcutNote').textContent = `Removes rumble under ${S.mode === 'voice' ? 80 : 30} Hz`;
   $('compOn').checked = S.comp.on; $('compControls').classList.toggle('off', !S.comp.on);
   $('cThr').value = S.comp.threshold; $('cThrOut').textContent = `${num(S.comp.threshold, 0)} dB`;
-  setSeg('cRatio', S.comp.ratio);
+  setSeg('cRatio', S.comp.ratio); $('cRatioOut').textContent = `${S.comp.ratio}:1`;
   $('cAtk').value = S.comp.attack; $('cAtkOut').textContent = `${S.comp.attack} ms`;
   $('cRel').value = S.comp.release; $('cRelOut').textContent = `${S.comp.release} ms`;
   $('sat').value = S.sat; $('satOut').textContent = `${S.sat}%`;
@@ -589,7 +773,7 @@ const syncUI = () => {
   $('humOn').checked = S.hum; setSeg('humFreq', S.humHz); $('humFreq').classList.toggle('off', !S.hum);
   setSeg('target', S.target); setSeg('ceiling', S.ceiling); setSeg('channels', S.channels); setSeg('format', S.format);
   updateExportLine();
-  drawEq();
+  drawEq(); drawComp(); renderChain(); renderAction();
 };
 const markCustom = () => { S.preset = 'custom'; for (const b of $('presets').querySelectorAll('button')) b.setAttribute('aria-pressed', 'false'); };
 
@@ -597,7 +781,7 @@ const applyTheme = (t) => {
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   $('themeLabel').textContent = dark ? 'Light' : 'Dark';
-  draw(); drawEq();
+  draw(); drawEq(); drawComp();
 };
 
 const bind = () => {
@@ -628,6 +812,9 @@ const bind = () => {
   });
   $('presets').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.id === 'auto') { runAction(); return; }
+    // After Action, choosing a style re-runs the automatic settings in that style.
+    if (S.preset === 'auto' && app.inspect && app.inspect.kind === S.mode) { runAction(b.dataset.id); return; }
     Object.assign(S, presetValues(S.mode, b.dataset.id), { preset: b.dataset.id });
     syncUI(); changed();
   });
@@ -636,7 +823,32 @@ const bind = () => {
     S.eq[i] = Number(e.target.value); $(`eqv${i}`).textContent = fmtDb(S.eq[i]);
     markCustom(); changed();
   });
-  $('eqFlat').addEventListener('click', () => { S.eq = [0, 0, 0, 0, 0]; markCustom(); syncUI(); changed(); });
+  $('eqFlat').addEventListener('click', () => { S.eq = [0, 0, 0, 0, 0]; S.eqF = EQ_BANDS.map((b) => b.f); markCustom(); syncUI(); changed(); });
+  $('actionBtn').addEventListener('click', () => runAction());
+  $('undoAuto').addEventListener('click', undoAction);
+  $('chainMap').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    const panel = $(b.dataset.go).closest('.panel');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    panel.classList.remove('flash'); void panel.offsetWidth; panel.classList.add('flash');
+  });
+  // graph editing (mouse and touch)
+  const graph = (cv, handles, setter, onDrag, reset) => {
+    let active = -1;
+    cv.addEventListener('pointerdown', (e) => { const { best, px, py } = nearestHandle(handles(), e, cv); if (best < 0) return; active = best; onDrag(best); cv.setPointerCapture(e.pointerId); setter(best, px, py); e.preventDefault(); });
+    cv.addEventListener('pointermove', (e) => {
+      const { best, px, py } = nearestHandle(handles(), e, cv);
+      cv.style.cursor = active >= 0 ? 'grabbing' : best >= 0 ? 'grab' : 'default';
+      if (active >= 0) setter(active, px, py);
+    });
+    const end = () => { active = -1; onDrag(-1); };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('dblclick', (e) => { const { best } = nearestHandle(handles(), e, cv); if (best >= 0) reset(best); });
+  };
+  graph($('eqCurve'), () => eqHandles, setBandFromGraph, (i) => { eqDrag = i; drawEq(); },
+    (i) => { S.eq[i] = 0; S.eqF[i] = EQ_BANDS[i].f; markCustom(); syncUI(); changed(); });
+  graph($('compGraph'), () => compHandles, setCompFromGraph, (i) => { compDrag = i; drawComp(); },
+    () => { Object.assign(S.comp, PRESETS[S.mode][S.mode === 'voice' ? 'pro' : 'balanced'].comp); markCustom(); syncUI(); changed(); });
   $('lowcutOn').addEventListener('change', (e) => { S.lowcut = e.target.checked; drawEq(); changed(); });
   $('compOn').addEventListener('change', (e) => { S.comp.on = e.target.checked; $('compControls').classList.toggle('off', !S.comp.on); markCustom(); changed(); });
   const slider = (id, outId, setter, fmtOut) => $(id).addEventListener('input', (e) => { const v = Number(e.target.value); setter(v); $(outId).textContent = fmtOut(v); markCustom(); changed(); });
@@ -645,7 +857,7 @@ const bind = () => {
   slider('cRel', 'cRelOut', (v) => { S.comp.release = v; }, (v) => `${v} ms`);
   slider('sat', 'satOut', (v) => { S.sat = v; }, (v) => `${v}%`);
   slider('width', 'widthOut', (v) => { S.width = v; }, (v) => `${v}%`);
-  $('cRatio').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.comp.ratio = Number(b.dataset.v); setSeg('cRatio', S.comp.ratio); markCustom(); changed(); });
+  $('cRatio').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.comp.ratio = Number(b.dataset.v); setSeg('cRatio', S.comp.ratio); $('cRatioOut').textContent = `${S.comp.ratio}:1`; markCustom(); changed(); });
 
   $('noiseOn').addEventListener('change', (e) => { S.noise = e.target.checked; syncUI(); changed({ clean: true }); });
   $('strength').addEventListener('input', (e) => { $('strengthOut').textContent = `${e.target.value}%`; });
@@ -668,6 +880,7 @@ const bind = () => {
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     if (e.code === 'KeyB') setAB(ab === 'after' ? 'before' : 'after');
     if (e.code === 'KeyL') setLoop(!looping);
+    if (e.code === 'KeyA' && app.inspect) runAction();
   });
 
   let dragDepth = 0;
@@ -676,7 +889,7 @@ const bind = () => {
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('drop').hidden = true; openFile(e.dataTransfer.files[0]); });
 
-  new ResizeObserver(() => { peaks.key = ''; draw(); drawEq(); }).observe(document.body);
+  new ResizeObserver(() => { peaks.key = ''; draw(); drawEq(); drawComp(); }).observe(document.body);
 };
 
 const init = () => {

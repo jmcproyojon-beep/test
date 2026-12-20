@@ -2,6 +2,7 @@
 //   chunk:  hum notch → low cut → RNNoise on one slice of one channel
 //   finish: loudness normalise + true-peak limit on the joined result
 
+import { analyse } from './analyse.js';
 import { removeHum, lowCut, denoiseChannel, integratedLufs, normalise, truePeakDb } from './dsp.js';
 
 // The bundled copy first; the same version from jsDelivr if the site was published without it.
@@ -52,6 +53,8 @@ self.onmessage = async ({ data }) => {
       const out = normalise(data.channels, data.target, data.ceiling);
       const result = { out, lufs: integratedLufs(out), truePeak: truePeakDb(out) };
       self.postMessage({ id, ...result }, out.map((c) => c.buffer));
+    } else if (type === 'analyse') {
+      self.postMessage({ id, analysis: analyse(data.channels) });
     } else if (type === 'warmup') {
       await rnnoiseReady;
       self.postMessage({ id, ok: true });

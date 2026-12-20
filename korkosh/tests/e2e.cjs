@@ -110,6 +110,57 @@ const makeSong = (f, secs = 180) => sh(`ffmpeg -v error -y -f lavfi -i "aevalsrc
     await seg('format', 'wav24'); await preset('balanced');
   });
 
+  const actionReady = () => page.waitForFunction(() => !document.getElementById('actionBtn').disabled, null, { timeout: 60000 });
+  await T('Action on a song: music detected, auto mastered, stereo −14 LUFS', async () => {
+    await actionReady();
+    const sub = await page.$eval('#actionSub', (e) => e.textContent);
+    await page.click('#actionBtn');
+    await page.waitForTimeout(400);
+    const report = await page.$$eval('#report li', (x) => x.map((li) => li.textContent));
+    const mode = await page.$eval('#modeTabs button[aria-pressed="true"]', (e) => e.dataset.mode);
+    const chip = await page.$eval('#presets button[aria-pressed="true"]', (e) => e.dataset.id);
+    const chain = await page.$$eval('#chainMap .node.on', (x) => x.length);
+    await page.screenshot({ path: path.join(SHOTS, 'korkosh-action.png'), fullPage: true });
+    await page.click('#stop');
+    const { f } = await exportAs('song-auto.wav');
+    const m = measure(f);
+    log('Action on a song: music detected, auto mastered, stereo −14 LUFS', /Music found/.test(sub) && /music/i.test(report[0]) && report.length >= 4 && mode === 'song' && chip === 'auto' && chain >= 4 && m.ch === 2 && Math.abs(m.lufs + 14) <= 0.5 && m.tp <= -0.9, { sub, report, chip, chain, ...m });
+  });
+
+  await T('EQ graph: dragging a dot changes that band’s frequency and gain', async () => {
+    await page.$eval('#eqCurve', (c) => c.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+    const r = await page.$eval('#eqCurve', (c) => { const b = c.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
+    const fTxt = await page.$eval('#eqf3', (e) => e.textContent);
+    const f = /k/.test(fTxt) ? parseFloat(fTxt) * 1000 : parseFloat(fTxt);
+    const g = Number(await page.$eval('#eq3', (e) => e.value));
+    const x = r.x + (Math.log(f / 20) / Math.log(1000)) * r.w;
+    const y = r.y + r.h / 2 - (g / 15) * (r.h / 2 - 10);
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 40, y - 30, { steps: 5 }); await page.mouse.up();
+    const f2 = await page.$eval('#eqf3', (e) => e.textContent), g2 = Number(await page.$eval('#eq3', (e) => e.value));
+    log('EQ graph: dragging a dot changes that band’s frequency and gain', f2 !== fTxt && g2 > g, { before: [fTxt, g], after: [f2, g2] });
+  });
+
+  await T('Compressor graph: dragging the knee and the top dot sets threshold and ratio', async () => {
+    await page.$eval('#compGraph', (c) => c.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+    const r = await page.$eval('#compGraph', (c) => { const b = c.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
+    const t = Number(await page.$eval('#cThr', (e) => e.value));
+    const ratio0 = await page.$eval('#cRatioOut', (e) => e.textContent);
+    const X = (d) => r.x + 16 + ((d + 60) / 60) * (r.w - 32), Y = (d) => r.y + r.h - 16 - ((d + 60) / 60) * (r.h - 32);
+    await page.mouse.move(X(t), Y(t)); await page.mouse.down(); await page.mouse.move(X(t) - 30, Y(t), { steps: 5 }); await page.mouse.up();
+    const t2 = Number(await page.$eval('#cThr', (e) => e.value));
+    const ratioNum = parseFloat(ratio0);
+    const topY = Y(t2 + (0 - t2) / ratioNum);
+    await page.mouse.move(X(0), topY); await page.mouse.down(); await page.mouse.move(X(0), topY + 25, { steps: 5 }); await page.mouse.up();
+    const ratio2 = await page.$eval('#cRatioOut', (e) => e.textContent);
+    log('Compressor graph: dragging the knee and the top dot sets threshold and ratio', t2 < t && parseFloat(ratio2) > ratioNum, { threshold: [t, t2], ratio: [ratio0, ratio2] });
+  });
+
+  await T('Undo action restores the previous settings', async () => {
+    await page.click('#undoAuto');
+    const chip = await page.$eval('#presets button[aria-pressed="true"]', (e) => e.dataset.id);
+    log('Undo action restores the previous settings', chip === 'balanced', { chip });
+  });
+
   await T('settings are remembered after a reload; Reset restores defaults', async () => {
     await preset('warm');
     await page.reload(); await page.waitForTimeout(600);
@@ -117,6 +168,25 @@ const makeSong = (f, secs = 180) => sh(`ffmpeg -v error -y -f lavfi -i "aevalsrc
     await page.click('#resetBtn');
     const reset = await page.$eval('#presets button[aria-pressed="true"]', (e) => e.dataset.id);
     log('settings are remembered after a reload; Reset restores defaults', kept === 'warm' && reset === 'balanced', { afterReload: kept, afterReset: reset });
+  });
+
+  await T('Action on a voice (opened in song mode): switches to voice, cleans noise', async () => {
+    await page.click('[data-act="sample"]');
+    await ready(); await actionReady();
+    const sub = await page.$eval('#actionSub', (e) => e.textContent);
+    await page.click('#actionBtn');
+    await page.waitForTimeout(300);
+    const mode = await page.$eval('#modeTabs button[aria-pressed="true"]', (e) => e.dataset.mode);
+    const noise = await page.$eval('#noiseOn', (e) => e.checked);
+    const report = await page.$$eval('#report li', (x) => x.map((li) => li.textContent));
+    await page.waitForFunction(() => /Done/.test(document.getElementById('cleanState').textContent), null, { timeout: 60000 });
+    await page.screenshot({ path: path.join(SHOTS, 'korkosh-action-voice.png'), fullPage: true });
+    const { f } = await exportAs('voice-auto.wav');
+    const m = measure(f);
+    const nIn = rms(path.join(ROOT, 'sample', 'korkosh-sample.mp3'), 0.1, 1.2), nOut = rms(f, 0.1, 1.2);
+    log('Action on a voice (opened in song mode): switches to voice, cleans noise', /Voice found/.test(sub) && mode === 'voice' && noise && m.ch === 1 && Math.abs(m.lufs - Number(report.length && -14)) <= 2.5 && nOut < nIn - 20, { sub, mode, noise, report, ...m, noiseFloorIn: nIn, noiseFloorOut: nOut });
+    await page.click('#undoAuto');
+    await page.reload(); await page.waitForTimeout(600);
   });
 
   let base;

@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Korkosh · কর্কশ</title>
   <meta name="description" content="Korkosh masters your songs and cleans your voice in the browser: live EQ, compressor, saturation, stereo width and loudness, previewed as you play. Nothing is uploaded.">
+  <meta name="author" content="Rapar Rubel (Rubel Miah)">
+  <link rel="author" href="https://rubelpublic.github.io/">
+  <link rel="canonical" href="https://korkosh.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://korkosh.vercel.app/">
+  <meta property="og:title" content="Korkosh · কর্কশ — song mastering &amp; voice cleaning">
+  <meta property="og:description" content="Free in-browser song mastering and voice cleaning with one-press Action, editable EQ and compressor graphs. Made by Rapar Rubel (Rubel Miah).">
+  <meta property="og:image" content="https://korkosh.vercel.app/docs/playing.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Korkosh (কর্কশ)","url":"https://korkosh.vercel.app/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"In-browser song mastering and voice cleaning: automatic Action, editable EQ and compressor graphs, LUFS loudness and true-peak limiting.","author":{"@type":"Person","name":"Rapar Rubel","alternateName":"Rubel Miah","url":"https://rubelpublic.github.io/"},"copyrightHolder":{"@type":"Person","name":"Rapar Rubel","alternateName":"Rubel Miah","url":"https://rubelpublic.github.io/"},"copyrightYear":2026}</script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +27,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="9"/><path d="M8 20h3l3-9 4 18 4-14 3 9 2-4h5"/></svg></span>
         <div>
-          <h1 class="name"><span class="bn" lang="bn">কর্কশ</span><span class="en">Korkosh</span></h1>
+          <h1 class="name"><span class="bn" lang="bn">কর্কশ</span><span class="en">Korkosh</span><span class="v2">v2</span></h1>
           <p class="tag"><span lang="bn">গান মাস্টারিং · কণ্ঠ পরিষ্কার</span></p>
         </div>
       </div>
@@ -72,20 +82,36 @@
           <span class="grow"></span>
           <button id="recBtn"><i class="dot"></i><span id="recLabel">Record</span></button>
           <button data-act="open">Open file</button>
-          <input type="file" id="fileIn" accept="audio/*,video/mp4,video/quicktime,.wav,.mp3,.m4a,.flac,.ogg,.mp4,.mov" hidden>
+          <input type="file" id="fileIn" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.webm,.aif,.aiff,.caf,.wma,.amr,.3gp,.mp4,.m4v,.mov,.mkv" hidden>
         </div>
         <p class="status" id="status" role="status">Open a file, try the sample, or record. Every change plays live.</p>
       </section>
 
+      <section class="action" aria-labelledby="actionH">
+        <div class="action-top">
+          <button class="action-btn" id="actionBtn" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>
+            <span><b id="actionH">Action</b><small id="actionSub">Open or record audio first</small></span>
+          </button>
+          <button class="ghost small" id="undoAuto" hidden>↺ Undo action</button>
+        </div>
+        <ol class="report" id="report" aria-live="polite"></ol>
+        <div class="chain" aria-label="Signal chain">
+          <span class="flabel">Signal chain</span>
+          <div class="chainmap" id="chainMap"></div>
+        </div>
+      </section>
+
       <section class="presets" aria-label="Presets">
-        <span class="flabel">Preset</span>
+        <span class="flabel" id="presetLabel">Preset</span>
         <div class="chips" id="presets"></div>
       </section>
 
       <div class="panels">
         <section class="panel" aria-labelledby="eqH">
           <div class="ph"><h2 id="eqH">Tone</h2><button class="link" id="eqFlat">Flat</button></div>
-          <canvas id="eqCurve" class="eqcurve" aria-hidden="true"></canvas>
+          <canvas id="eqCurve" class="eqcurve graph" aria-label="EQ graph: drag the numbered dots to change each band, double-click to reset"></canvas>
+          <p class="hint">Drag a dot: left/right picks the frequency, up/down boosts or cuts. Double-click resets it.</p>
           <div class="eqbands" id="eqBands"></div>
           <div class="row-inline">
             <label class="switch"><input type="checkbox" id="lowcutOn" checked><span></span></label>
@@ -100,9 +126,10 @@
             <div class="grow"><h3>Compressor</h3><p>Glues the mix and evens out the level.</p></div>
             <div class="gr" aria-label="Gain reduction"><i id="grBar"></i></div>
           </div>
+          <canvas id="compGraph" class="compgraph graph" aria-label="Compressor graph: drag the knee for threshold and the top dot for ratio"></canvas>
           <div class="sliders" id="compControls">
             <div class="slider"><label for="cThr">Threshold</label><input type="range" id="cThr" min="-40" max="0" step="1"><output id="cThrOut"></output></div>
-            <div class="slider"><label>Ratio</label><div class="seg mini" id="cRatio"><button data-v="1.5">1.5</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button></div><span></span></div>
+            <div class="slider"><label>Ratio</label><div class="seg mini" id="cRatio"><button data-v="1.5">1.5</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button></div><output id="cRatioOut"></output></div>
             <div class="slider"><label for="cAtk">Attack</label><input type="range" id="cAtk" min="1" max="100" step="1"><output id="cAtkOut"></output></div>
             <div class="slider"><label for="cRel">Release</label><input type="range" id="cRel" min="30" max="1000" step="10"><output id="cRelOut"></output></div>
           </div>
@@ -166,6 +193,7 @@
     <footer>
       <p>Everything runs in your browser: your songs and recordings are never uploaded.</p>
       <p>Noise removal: <a href="https://github.com/xiph/rnnoise" target="_blank" rel="noopener">RNNoise</a> (BSD) via <a href="https://github.com/shiguredo/rnnoise-wasm" target="_blank" rel="noopener">rnnoise-wasm</a> (Apache-2.0) · MP3: <a href="https://github.com/zhuker/lamejs" target="_blank" rel="noopener">lamejs</a> (LAME, LGPL).</p>
+      <p class="credit">© 2026 <a href="https://rubelpublic.github.io/" rel="author" title="Rapar Rubel (Rubel Miah) — portfolio">Rapar Rubel (Rubel Miah)</a> · All rights reserved · Portfolio: <a href="https://rubelpublic.github.io/" rel="author">rubelpublic.github.io</a></p>
     </footer>
   </div>
 

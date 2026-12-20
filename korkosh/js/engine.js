@@ -26,6 +26,9 @@ export const PRESETS = {
     clean: { label: 'Clean', eq: [0, 0, 0, 0, 0], comp: { on: false, threshold: -18, ratio: 2, attack: 20, release: 200 }, sat: 0, width: 100, target: -14 },
   },
   voice: {
+    pro: { label: 'Pro voice-over', eq: [1.5, -2.5, -0.5, 2.5, 2], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 120 }, sat: 12, width: 100, target: -14 },
+    conversational: { label: 'Conversational', eq: [0.5, -1.5, 0, 1.5, 1], comp: { on: true, threshold: -22, ratio: 2, attack: 15, release: 200 }, sat: 5, width: 100, target: -16 },
+    agent: { label: 'Agent / AI voice', eq: [-3, -2, 1, 4, 1.5], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 0, width: 100, target: -16 },
     natural: { label: 'Natural', eq: [0, -1.5, 0, 1, 0.5], comp: { on: true, threshold: -22, ratio: 2.5, attack: 10, release: 150 }, sat: 0, width: 100, target: -14 },
     podcast: { label: 'Podcast', eq: [1, -3, -1, 3, 1], comp: { on: true, threshold: -24, ratio: 3, attack: 8, release: 140 }, sat: 10, width: 100, target: -16 },
     radio: { label: 'Radio', eq: [-2, 0, 2, 5, 1], comp: { on: true, threshold: -26, ratio: 4, attack: 5, release: 100 }, sat: 25, width: 100, target: -14 },
@@ -115,7 +118,7 @@ export class Chain {
     const set = (param, v) => { if (ramp) param.setTargetAtTime(v, t, 0.03); else param.value = v; };
     const lowcutHz = s.lowcut ? (s.mode === 'voice' ? 80 : 30) : 10;
     set(this.hp1.frequency, lowcutHz); set(this.hp2.frequency, lowcutHz);
-    this.eq.forEach((f, i) => set(f.gain, s.eq[i]));
+    this.eq.forEach((f, i) => { set(f.gain, s.eq[i]); set(f.frequency, (s.eqF && s.eqF[i]) || EQ_BANDS[i].f); });
     const comp = s.comp;
     set(this.comp.threshold, comp.threshold); set(this.comp.ratio, comp.ratio);
     set(this.comp.attack, comp.attack / 1000); set(this.comp.release, comp.release / 1000);
