@@ -1,4 +1,4 @@
-// Korkosh v2: plays the moment a file opens, masters live (every change is heard at once),
+// Korkosh: plays the moment a file opens, masters live (every change is heard at once),
 // and exports exactly what you hear, normalised to the loudness target.
 
 import { SR, downmix, encodeWav } from './dsp.js';
