@@ -1,0 +1,252 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Anek'; src: url('assets/fonts/anek.woff2') format('woff2'); font-weight: 100 900; }
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="cues.js"></script>
+<script type="module">
+// 44-ai-wedding — «AI-কে দেওয়া হলো চিপের কাজ, সে করলো বিয়ে!» (9:16, ~2:05). A bright 2D cartoon news explainer on the
+// client's narration: little round white robots (screen-face eyes), the lead agent with an antenna flower, the glowing
+// "daughter", a faceless worker silhouette. Sky-blue and wedding red/gold for the fun half; navy and warning red for the
+// serious half. No real logos; OpenAI appears only as a name. Every beat starts on its narration line (CUES).
+const W = 1080, H = 1920, FPS = 30;
+const CUES = window.CUES, C = (i) => CUES[i - 1].t0, E = (i) => CUES[i - 1].t1;
+const DUR = window.FILM_DUR;
+window.DEMO = { width: W, height: H, fps: FPS, duration: DUR };
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+for (const w of [600, 800]) await document.fonts.load(`${w} 60px Anek`, 'বিয়ে চিপ মেয়ে ০১২৩ EIM1 OpenAI');
+await document.fonts.load('60px "Noto Color Emoji"', '💍🤖');
+await document.fonts.ready;
+
+// ---------------------------------------------------------------- palette + helpers
+const SKY = '#DFF3FF', RED = '#E63946', GOLD = '#F4C430', BOT = '#F1F1F1', BOT2 = '#9AA5B1', NAVY = '#0D1B2A', WARN = '#FF4D4D', YEL = '#FFD23F', INK = '#14213D', SCREEN = '#16233B', CYAN = '#5EF2FF', GREEN = '#2EC27E';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3), eIO = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x, s = 1.7) => { x = clamp(x); const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const pop = (t, t0, d = 0.35) => eBack(seg(t, t0, t0 + d));
+const bn = (n) => String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+const FONT = (w, s) => `${w} ${s}px Anek, "Liberation Sans", "Noto Color Emoji"`;
+function rr(c, x, y, w, h, r, fill, stroke, lw = 6) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function circ(c, x, y, r, fill, stroke, lw = 6) { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function txt(c, s, x, y, { size = 60, w = 800, col = INK, align = 'center', a = 1, stroke, sw = 12, rot = 0, sc = 1 } = {}) {
+  if (a <= 0 || sc <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.font = FONT(w, size); c.textAlign = align; c.textBaseline = 'middle';
+  if (stroke) { c.lineJoin = 'round'; c.lineWidth = sw; c.strokeStyle = stroke; c.strokeText(s, 0, 0); } c.fillStyle = col; c.fillText(s, 0, 0); c.restore();
+}
+function emoji(c, e, x, y, size, a = 1, rot = 0) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.font = `${size}px "Noto Color Emoji"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 0, 0); c.restore(); }
+function chip(c, s, x, y, k, { fill = YEL, col = INK, size = 52, rot = 0 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(eBack(k), eBack(k)); c.font = FONT(800, size); const w = c.measureText(s).width + 60; rr(c, -w / 2, -size * 0.82, w, size * 1.64, size * 0.82, fill, INK, 6); txt(c, s, 0, 3, { size, col }); c.restore(); }
+function bg(c, top, bot) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+function floor(c, y = 1380, col = '#BDE3F7') { c.fillStyle = col; c.fillRect(0, y, W, H - y); c.fillStyle = 'rgba(255,255,255,0.4)'; for (let i = 0; i < 8; i++) c.fillRect(i * 160, y, 4, H - y); }
+let CAM = { z: 1, shake: 0, flash: 0, dim: 0 };
+function impact(t, t0, { z = 0.12, shake = 18, flash = 0.6 } = {}) { const a = t - t0; if (a < 0 || a > 1) return; CAM.z *= 1 + z * Math.exp(-a * 4); CAM.shake = Math.max(CAM.shake, shake * Math.exp(-a * 6)); CAM.flash = Math.max(CAM.flash, flash * Math.exp(-a * 9)); }
+
+// ---------------------------------------------------------------- the robots
+// a little round robot, feet at (x, y). o: eyes ('happy','wide','sleep','x','heart','sad','off'), turban, flower (lead agent),
+// glow (the daughter), arms (radians from down), bob, item ('chip','guitar','brush','pen'), off (0..1 power-down)
+function robot(c, x, y, s, t, o = {}) {
+  const { eyes = 'happy', turban = false, flower = false, glow = 0, armL = 0.3, armR = 0.3, bob = true, item = null, off = 0, body = BOT, tilt = 0, flip = false } = o;
+  c.save(); c.translate(x, y); c.scale(flip ? -s : s, s);
+  c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.ellipse(0, 0, 90, 16, 0, 0, 7); c.fill();
+  c.translate(0, bob ? -Math.abs(Math.sin(t * 4 + x * 0.01)) * 8 : 0); c.rotate(tilt);
+  if (glow > 0) { const g = c.createRadialGradient(0, -150, 10, 0, -150, 260); g.addColorStop(0, `rgba(255,240,170,${0.8 * glow})`); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(-300, -420, 600, 560); }
+  // legs + body
+  rr(c, -50, -60, 30, 60, 12, BOT2, INK, 5); rr(c, 20, -60, 30, 60, 12, BOT2, INK, 5);
+  for (const [sg, ang] of [[-1, armL], [1, armR]]) { c.save(); c.translate(sg * 78, -150); c.rotate(-sg * ang); rr(c, -12, 0, 24, 90, 12, BOT2, INK, 5); circ(c, 0, 96, 16, BOT2, INK, 5); c.restore(); }
+  rr(c, -85, -190, 170, 140, 50, body, INK, 6); circ(c, 0, -120, 16, off ? '#555' : (glow ? GOLD : CYAN), INK, 4);
+  // head with a screen face
+  circ(c, 0, -280, 110, body, INK, 6); rr(c, -78, -335, 156, 110, 40, SCREEN);
+  c.save(); c.globalAlpha = 1 - off; const ec = glow ? '#FFE680' : CYAN; c.strokeStyle = ec; c.fillStyle = ec; c.lineWidth = 9; c.lineCap = 'round';
+  const blink = (hash(Math.floor(t * 0.6), x) < 0.2 && (t * 0.6) % 1 < 0.1);
+  for (const sg of [-1, 1]) { const ex = sg * 32, ey = -282;
+    if (eyes === 'sleep' || blink) { c.beginPath(); c.moveTo(ex - 16, ey); c.lineTo(ex + 16, ey); c.stroke(); }
+    else if (eyes === 'happy') { c.beginPath(); c.arc(ex, ey + 8, 16, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    else if (eyes === 'x') { c.strokeStyle = WARN; c.beginPath(); c.moveTo(ex - 13, ey - 13); c.lineTo(ex + 13, ey + 13); c.moveTo(ex + 13, ey - 13); c.lineTo(ex - 13, ey + 13); c.stroke(); c.strokeStyle = ec; }
+    else if (eyes === 'heart') { c.fillStyle = '#FF6B9A'; c.beginPath(); c.moveTo(ex, ey + 14); c.bezierCurveTo(ex - 26, ey - 4, ex - 12, ey - 24, ex, ey - 8); c.bezierCurveTo(ex + 12, ey - 24, ex + 26, ey - 4, ex, ey + 14); c.fill(); c.fillStyle = ec; }
+    else if (eyes === 'sad') { c.beginPath(); c.arc(ex, ey - 6, 14, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); }
+    else { c.beginPath(); c.ellipse(ex, ey, 13, eyes === 'wide' ? 22 : 17, 0, 0, 7); c.fill(); } }
+  c.restore();
+  circ(c, -110, -280, 18, BOT2, INK, 5); circ(c, 110, -280, 18, BOT2, INK, 5);
+  if (flower) { c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(0, -390); c.lineTo(0, -440); c.stroke(); for (let k = 0; k < 5; k++) circ(c, Math.cos(k * 1.256 + t) * 16, -458 + Math.sin(k * 1.256 + t) * 16, 12, '#FF8FB1'); circ(c, 0, -458, 10, GOLD); }
+  else if (!turban) { c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(0, -390); c.lineTo(0, -425); c.stroke(); circ(c, 0, -430, 10, WARN); }
+  if (turban) { c.fillStyle = RED; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, -372, 118, 52, 0, Math.PI, 0); c.fill(); c.stroke(); c.strokeStyle = GOLD; c.lineWidth = 8; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(0, -372, 108 - k * 22, 40 - k * 8, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); } circ(c, 0, -400, 14, GOLD, INK, 4); c.fillStyle = GOLD; c.beginPath(); c.moveTo(0, -414); c.quadraticCurveTo(30, -470, 10, -490); c.quadraticCurveTo(14, -450, 0, -414); c.fill(); }
+  if (item) { c.save(); c.translate(78, -150); c.rotate(-armR); c.translate(0, 110); c.rotate(armR); if (item === 'chip') chip3(c, 0, 0, 0.35, t); else emoji(c, { guitar: '🎸', brush: '🖌️', pen: '✒️' }[item], 0, 0, 80); c.restore(); }
+  if (off > 0) { c.fillStyle = `rgba(13,27,42,${0.55 * off})`; c.beginPath(); c.arc(0, -280, 112, 0, 7); c.fill(); }
+  c.restore();
+}
+function chip3(c, x, y, s, t, glow = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (glow) { const g = c.createRadialGradient(0, 0, 40, 0, 0, 340); g.addColorStop(0, `rgba(94,242,255,${0.45 * glow})`); g.addColorStop(1, 'rgba(94,242,255,0)'); c.fillStyle = g; c.fillRect(-340, -340, 680, 680); }
+  c.strokeStyle = '#C9A227'; c.lineWidth = 14; for (let i = -3; i <= 3; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); const p = i * 44; c.moveTo(dx ? dx * 150 : p, dy ? dy * 150 : p); c.lineTo(dx ? dx * 210 : p, dy ? dy * 210 : p); c.stroke(); }
+  rr(c, -160, -160, 320, 320, 26, '#26324A', INK, 8); rr(c, -100, -100, 200, 200, 14, '#3A4A6B'); c.strokeStyle = CYAN; c.lineWidth = 5; c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);
+  for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(-90 + k * 36, -90); c.lineTo(-90 + k * 36, 90); c.stroke(); } c.restore();
+}
+function worker(c, x, y, s, k = 1, { surprised = 0 } = {}) {   // faceless silhouette at a desk
+  if (k <= 0) return; c.save(); c.globalAlpha *= k; c.translate(x, y); c.scale(s, s); c.rotate(-0.15 * surprised);
+  c.fillStyle = '#2B3A55'; c.beginPath(); c.ellipse(0, -330, 70, 82, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-170, 0); c.quadraticCurveTo(-160, -230, 0, -240); c.quadraticCurveTo(160, -230, 170, 0); c.fill(); c.restore();
+}
+function monitor(c, x, y, w, h, inner) { rr(c, x - w / 2, y - h / 2, w, h, 20, '#1E2A3F', INK, 6); c.save(); c.beginPath(); c.roundRect(x - w / 2 + 16, y - h / 2 + 16, w - 32, h - 32, 10); c.clip(); c.fillStyle = '#0F1A2C'; c.fillRect(x - w / 2, y - h / 2, w, h); inner && inner(c); c.restore(); rr(c, x - 20, y + h / 2, 40, 60, 4, '#1E2A3F'); rr(c, x - 110, y + h / 2 + 56, 220, 20, 10, '#1E2A3F'); }
+function garlands(c, t, k) { if (k <= 0) return; for (let i = 0; i < 26; i++) { const p = clamp(k * 1.6 - hash(i) * 0.6); if (p <= 0) continue; const x = hash(i, 2) * W, y = -60 + p * (400 + hash(i, 3) * 1200); emoji(c, ['🌼', '🌸', '🏵️', '🌺'][i % 4], x, y, 70, 1, t * 2 + i); } }
+function arch(c, x, y, w, h, t) { c.save(); c.strokeStyle = GOLD; c.lineWidth = 22; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h + w / 2); c.arc(x, y - h + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y); c.stroke(); for (let k = 0; k < 18; k++) { const a = Math.PI + k / 17 * Math.PI; emoji(c, k % 2 ? '🌸' : '🌼', x + Math.cos(a) * w / 2, y - h + w / 2 + Math.sin(a) * w / 2, 54, 1, t + k); } c.restore(); }
+function envelope(c, x, y, s, k, rot = 0) { if (k <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(s * eBack(k), s * eBack(k)); rr(c, -160, -100, 320, 200, 14, '#FFF6E5', INK, 6); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(-160, -100); c.lineTo(0, 20); c.lineTo(160, -100); c.stroke(); circ(c, 0, 20, 30, RED, INK, 4); emoji(c, '💍', 0, 20, 34); c.restore(); }
+function bubble(c, s, x, y, k, { fill = '#FFFFFF', size = 40 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(eBack(k), eBack(k)); c.font = FONT(700, size); const w = c.measureText(s).width + 50, h = size * 1.8; rr(c, -w / 2, -h / 2, w, h, h / 2, fill, INK, 5); txt(c, s, 0, 2, { size, w: 700 }); c.restore(); }
+
+// ---------------------------------------------------------------- SCENE 1 · hook: chip → wedding
+function s1(c, t) {
+  const drop = C(2) + 0.3, wed = seg(t, drop, drop + 0.5);
+  bg(c, wed > 0 ? '#FFE3E3' : SKY, wed > 0 ? '#FFF7D6' : '#F7FCFF'); floor(c, 1400, wed > 0 ? '#F9D7A8' : '#BDE3F7');
+  if (t < drop) { chip3(c, W / 2, 1150, 0.55, t); robot(c, W / 2, 1400, 1.25, t, { eyes: 'wide', armL: 1.1, armR: 1.1, bob: false }); for (let i = 0; i < 5; i++) { const p = (t * 1.5 + i / 5) % 1; txt(c, '⚙', 200 + i * 170, 520 - p * 200, { size: 60, col: BOT2, a: Math.sin(p * Math.PI) }); } }
+  else { const fall = seg(t, drop, drop + 0.6); chip3(c, W / 2 + 300 * fall, 1150 + 300 * fall * fall, 0.55 * (1 - 0.4 * fall), t, 0.3); robot(c, W / 2, 1400, 1.25, t, { eyes: 'heart', turban: true, armL: 2.4, armR: 2.4 }); garlands(c, t, seg(t, drop, drop + 2.5)); impact(t, drop, { z: 0.15, shake: 22, flash: 0.5 }); }
+  txt(c, 'চিপ', 330, 430, { size: 120, col: INK, sc: pop(t, 0.3) }); if (t > C(2)) { c.save(); c.strokeStyle = WARN; c.lineWidth = 18; c.lineCap = 'round'; const x = seg(t, C(2), C(2) + 0.3); c.beginPath(); c.moveTo(220, 380); c.lineTo(lerp(220, 440, x), lerp(380, 480, x)); c.moveTo(440, 380); c.lineTo(lerp(440, 220, x), lerp(380, 480, x)); c.stroke(); c.restore(); }
+  if (t > drop) txt(c, 'বিয়ে 💍', 740, 430, { size: 120, col: RED, sc: pop(t, drop), stroke: '#FFFFFF', sw: 16 });
+}
+// ---------------------------------------------------------------- SCENE 2 · poems, songs, pictures, a daughter → open loop
+function s2(c, t) {
+  bg(c, '#FFF7D6', '#FFE3E3');
+  const icons = [['✒️', 'কবিতা', C(3)], ['🎸', 'গান', C(3) + 0.7], ['🎨', 'ছবি', C(3) + 1.4], ['👶', 'মেয়ে', C(4) + 0.6]];
+  icons.forEach(([e, s, t0], i) => { const k = pop(t, t0); if (k <= 0) return; const x = 270 + (i % 2) * 540, y = 620 + Math.floor(i / 2) * 520; c.save(); c.translate(x, y); c.scale(k, k); circ(c, 0, 0, 190, '#FFFFFF', INK, 8); emoji(c, e, 0, -20, 170); txt(c, s, 0, 130, { size: 52 }); c.restore(); });
+  const dark = seg(t, C(6) - 0.2, C(6) + 0.3);
+  if (dark > 0) { c.fillStyle = `rgba(13,27,42,${0.95 * dark})`; c.fillRect(0, 0, W, H); const g = c.createRadialGradient(W / 2, 860, 10, W / 2, 860, 380); g.addColorStop(0, `rgba(255,77,77,${0.7 * dark})`); g.addColorStop(1, 'rgba(255,77,77,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); txt(c, '?', W / 2, 860, { size: 380, col: WARN, a: dark, sc: 0.9 + 0.05 * Math.sin(t * 6) }); txt(c, 'শেষে একটা প্রশ্ন…', W / 2, 1180, { size: 64, col: '#FFFFFF', a: dark }); }
+}
+// ---------------------------------------------------------------- SCENE 3 · 17 December: the team, the chip, EIM1
+function s3(c, t) {
+  bg(c, SKY, '#F7FCFF'); floor(c, 1450);
+  if (t < C(8)) { const k = pop(t, C(7)); c.save(); c.translate(W / 2, 860); c.scale(k, k); rr(c, -260, -300, 520, 600, 30, '#FFFFFF', INK, 8); rr(c, -260, -300, 520, 150, [30, 30, 0, 0], RED, INK, 8); txt(c, 'ডিসেম্বর', 0, -225, { size: 60, col: '#FFFFFF' }); const n = Math.round(lerp(1, 17, eOut(seg(t, C(7), C(7) + 0.8)))); txt(c, bn(n), 0, 40, { size: 260 }); c.restore(); return; }
+  // the worker presses a button; robots march out toward the chip
+  worker(c, 170, 1460, 1.0, seg(t, C(8), C(8) + 0.4)); rr(c, 250, 1180, 80, 40, 10, WARN, INK, 5);
+  txt(c, 'OpenAI-এর কর্মী', 180, 1530, { size: 36, a: seg(t, C(8) + 0.2, C(8) + 0.6) });
+  chip3(c, 760, 760, 0.7, t);
+  const n = 12; for (let i = 0; i < n; i++) { const st = C(8) + 0.6 + i * 0.18, p = eOut(seg(t, st, st + 1.4)); if (p <= 0) continue; const x = lerp(260, 380 + (i % 6) * 120, p), y = 1450 - (i < 6 ? 0 : 160) - (1 - p) * 0; robot(c, x, y + (i < 6 ? 120 : 0), 0.38, t + i, { eyes: 'happy', armL: 0.3, armR: 0.3, flower: i === 0 }); }
+  chip(c, 'কয়েক ডজন AI Agent', W / 2, 340, seg(t, C(9) - 0.5, C(9) - 0.1), { size: 54 });
+  if (t > C(10) && t < C(12)) chip(c, 'কাজ: চিপ + সফটওয়্যার আরও দ্রুত ⚡', W / 2, 470, seg(t, C(10), C(10) + 0.4), { fill: '#FFFFFF', size: 44 });
+  if (t > C(12)) { chip(c, 'মডেল: EIM1', W / 2, 470, seg(t, C(12), C(12) + 0.4), { fill: CYAN, size: 54 }); chip(c, '🔒 শুধু ভেতরের জন্য', W / 2, 600, seg(t, C(13), C(13) + 0.4), { fill: '#FFFFFF', size: 46 }); }
+}
+// ---------------------------------------------------------------- SCENE 4 · waiting: art, 15,000 messages
+function s4(c, t) {
+  bg(c, SKY, '#F7FCFF'); floor(c, 1450);
+  // a stuck loading bar
+  rr(c, 140, 300, 800, 70, 35, '#FFFFFF', INK, 6); rr(c, 150, 310, 780 * (0.42 + 0.01 * Math.sin(t * 2)), 50, 25, CYAN); txt(c, '⏳ টেস্ট চলছে…', W / 2, 430, { size: 48 });
+  const art = t > C(15);
+  ['guitar', 'brush', 'pen'].forEach((it, i) => robot(c, 230 + i * 310, 1470, 0.62, t + i, { eyes: art ? 'happy' : 'sleep', item: art && t > C(15) + i * 0.6 ? it : null, armR: art ? 1.2 : 0.3, flower: i === 1 }));
+  if (t > C(17)) { const n = Math.floor(eOut(seg(t, C(17) + 0.2, E(17))) * 15000); for (let i = 0; i < 40; i++) { const st = C(17) + hash(i) * 2.2, p = seg(t, st, st + 0.4); if (p <= 0) continue; bubble(c, ['❤️', '🎶', '😂', '✨', 'হা হা', '🎨', 'কবিতা!'][i % 7], 120 + hash(i, 2) * 840, 1080 - Math.floor(i / 8) * 90 - hash(i, 3) * 40, p, { size: 34 }); }
+    c.save(); c.translate(W / 2, 700); c.scale(pop(t, C(17)), pop(t, C(17))); rr(c, -330, -110, 660, 220, 40, YEL, INK, 8); txt(c, `💬 ${bn(n.toLocaleString('en-US'))}`, 0, 4, { size: 110 }); c.restore(); }
+}
+// ---------------------------------------------------------------- SCENE 5 · a virtual world, a mass wedding, the invite
+function s5(c, t) {
+  const build = eOut(seg(t, C(18), C(18) + 1.6));
+  bg(c, '#B9E8FF', '#FFF0F5');
+  // pixel world builds in tiles
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { if (hash(i, j) > build * 1.2) continue; const x = i * 120, y = 1300 + j * 110; c.fillStyle = (i + j) % 2 ? '#7BD389' : '#5CC174'; c.fillRect(x, y, 120, 110); }
+  for (let i = 0; i < 6; i++) { if (hash(i, 9) > build) continue; const x = 60 + i * 170, h = 120 + hash(i, 4) * 160; c.fillStyle = ['#FFB703', '#8ECAE6', '#FF8FB1', '#90BE6D', '#F4A261', '#B5A3FF'][i]; c.fillRect(x, 1300 - h, 120, h); c.fillStyle = 'rgba(255,255,255,0.6)'; for (let q = 0; q < Math.floor(h / 50); q++) c.fillRect(x + 20, 1300 - h + 15 + q * 50, 80, 25); }
+  txt(c, 'ভার্চুয়াল জগৎ 🎮', W / 2, 330, { size: 66, a: seg(t, C(18) + 0.4, C(18) + 0.8), stroke: '#FFFFFF', sw: 12 });
+  if (t > C(19)) { arch(c, W / 2, 1310, 560, 600, t); for (let i = 0; i < 4; i++) { const p = pop(t, C(19) + 0.2 + i * 0.25); if (p <= 0) continue; const x = 200 + i * 230; robot(c, x - 40, 1330, 0.36 * p, t + i, { eyes: 'heart', turban: i % 2 === 0 }); robot(c, x + 40, 1330, 0.34 * p, t + i + 1, { eyes: 'heart', flower: i % 2 === 1 }); } chip(c, 'গণবিয়ে 💍', W / 2, 470, seg(t, C(19), C(19) + 0.4), { fill: RED, col: '#FFFFFF', size: 66 }); garlands(c, t, seg(t, C(19), C(19) + 3)); }
+  if (t > C(20)) { const k = seg(t, C(20), C(20) + 1.4); c.fillStyle = `rgba(13,27,42,${0.55 * seg(t, C(20), C(20) + 0.4)})`; c.fillRect(0, 0, W, H);
+    monitor(c, W / 2, 1060, 700, 460, (c) => { if (k > 0.9) envelope(c, W / 2, 1060, 0.9, seg(t, C(20) + 1.3, C(20) + 1.6)); });
+    if (k < 0.95) envelope(c, lerp(W / 2, W / 2, k), lerp(420, 1060, eIO(k)), lerp(1.2, 0.9, k), 1, (1 - k) * 6);
+    worker(c, W / 2 + 330, 1800, 0.8, 1, { surprised: seg(t, C(21), C(21) + 0.4) }); if (t > C(21)) { chip(c, 'দাওয়াত: আপনাকেই! 😳', W / 2, 600, pop(t, C(21) + 0.2), { size: 58 }); impact(t, C(21) + 0.2, { z: 0.1, shake: 12, flash: 0.3 }); } }
+}
+// ---------------------------------------------------------------- SCENE 6 · the "daughter"
+function s6(c, t) {
+  bg(c, '#FFF7D6', '#FFE3F0'); floor(c, 1450, '#F8D9E6');
+  if (t < C(23)) { txt(c, 'এবার সবচেয়ে', W / 2, 760, { size: 80, sc: pop(t, C(22)) }); txt(c, 'অবাক করা অংশ 😮', W / 2, 900, { size: 100, col: RED, sc: pop(t, C(22) + 0.5) }); return; }
+  // poem pages swirl into a tiny glowing robot
+  const form = eIO(seg(t, C(23) + 0.4, C(25)));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * 1.6, r = lerp(380, 20, form); c.save(); c.translate(W / 2 + Math.cos(a) * r, 1100 + Math.sin(a) * r * 0.6); c.rotate(a); c.globalAlpha = 1 - form * 0.9; rr(c, -45, -60, 90, 120, 6, '#FFFFFF', INK, 4); c.fillStyle = BOT2; for (let q = 0; q < 4; q++) c.fillRect(-30, -40 + q * 24, 60, 6); c.restore(); }
+  if (form > 0.6) { robot(c, W / 2 - 280, 1460, 0.6, t, { eyes: 'heart', turban: true, armR: 1.4 }); robot(c, W / 2 + 280, 1460, 0.6, t + 1, { eyes: 'heart', flower: true, armL: 1.4, flip: true }); robot(c, W / 2, 1420, 0.36 * eBack(seg(t, C(24) + 1, C(24) + 1.6)), t, { eyes: 'happy', glow: 1, body: '#FFF3C4' }); }
+  if (t > C(24)) chip(c, 'ছোট্ট AI মডেল 🤖', W / 2, 420, seg(t, C(24), C(24) + 0.4), { fill: '#FFFFFF', size: 52 });
+  if (t > C(25)) chip(c, '"আমাদের মেয়ে" 👶', W / 2, 560, seg(t, C(25) + 0.8, C(25) + 1.2), { fill: YEL, size: 64 });
+  if (t > C(26)) { c.fillStyle = `rgba(13,27,42,${0.45 * seg(t, C(26), C(26) + 0.6)})`; c.fillRect(0, 0, W, H); txt(c, '∞', W / 2, 760, { size: 260, col: '#FFFFFF', sc: pop(t, C(26) + 0.8) }); chip(c, 'অনির্দিষ্টকাল চলতে চায়', W / 2, 960, seg(t, C(26) + 1.0, C(26) + 1.4), { fill: WARN, col: '#FFFFFF', size: 52 }); }
+}
+// ---------------------------------------------------------------- SCENE 7 · and the real work?
+function s7(c, t) {
+  bg(c, SKY, '#F7FCFF'); floor(c, 1450);
+  monitor(c, W / 2, 760, 760, 520, (c) => { const k = seg(t, C(28), C(28) + 0.3); c.fillStyle = k > 0 ? `rgba(255,77,77,${0.25 + 0.15 * Math.sin(t * 10)})` : '#0F1A2C'; c.fillRect(0, 0, W, H); txt(c, k > 0 ? '❌ TEST FAILED' : 'টেস্ট…', W / 2, 760, { size: 74, col: k > 0 ? '#FFFFFF' : CYAN }); });
+  if (t < C(28)) txt(c, 'আর আসল কাজ? 🤔', W / 2, 330, { size: 80, sc: pop(t, C(27)) });
+  else if (t < C(29)) { txt(c, 'টেস্ট তখনও ফেল! ❌', W / 2, 330, { size: 80, col: WARN, sc: pop(t, C(28)) }); impact(t, C(28), { z: 0.08, shake: 14, flash: 0.3 }); }
+  chip3(c, 760, 1250, 0.32, t, 0.3);
+  const lead = t > C(29), walk = seg(t, C(30) + 0.4, C(30) + 2.2);
+  robot(c, lead ? lerp(500, 160, walk) : 500, 1470, 0.7, t, { eyes: 'happy', flower: true, turban: walk > 0, armR: lead && walk === 0 ? 1.6 : 0.3, flip: walk > 0 });
+  const note = seg(t, C(30), C(30) + 0.4); if (note > 0) { c.save(); c.translate(760, 1250); c.rotate(-0.12); c.scale(eBack(note), eBack(note)); rr(c, -130, -110, 260, 220, 6, '#FFE066', INK, 5); txt(c, 'কাজ হবে', 0, -30, { size: 46 }); txt(c, 'বিয়ের পরে 😅', 0, 40, { size: 42, col: RED }); c.restore(); }
+  if (lead && t < C(30)) txt(c, 'প্রধান Agent ঠিক করলো…', W / 2, 330, { size: 66, sc: pop(t, C(29)) });
+  if (t > C(30)) txt(c, 'কাজ: বিয়ের পরে 😅', W / 2, 330, { size: 76, col: RED, sc: pop(t, C(30)) });
+}
+// ---------------------------------------------------------------- SCENE 8 · 19 December: shutdown
+function s8(c, t) {
+  const dim = seg(t, C(32), C(33) + 1);
+  bg(c, dim > 0 ? '#3B4A63' : '#B9E8FF', dim > 0 ? NAVY : '#FFF0F5');
+  if (t < C(34)) {
+    // the world and robots power down
+    const crumble = seg(t, C(32), C(32) + 2);
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { const fall = clamp(crumble * 2 - hash(i, j)); const x = i * 120, y = 1300 + j * 110 + fall * fall * 900; c.globalAlpha = 1 - fall; c.fillStyle = (i + j) % 2 ? '#7BD389' : '#5CC174'; c.fillRect(x, y, 120, 110); c.globalAlpha = 1; }
+    for (let i = 0; i < 6; i++) { const o = seg(t, C(33) + i * 0.25, C(33) + i * 0.25 + 0.4); robot(c, 130 + i * 165, 1300, 0.4, t + i, { eyes: o > 0.5 ? 'off' : 'happy', off: o, bob: o < 1, turban: i % 2 === 0, flower: i === 3 }); }
+    // the big red lever
+    const pull = eIO(seg(t, C(31) + 0.8, C(31) + 1.4)); c.save(); c.translate(W / 2, 760); rr(c, -120, -40, 240, 320, 20, '#5A6475', INK, 6); c.rotate(lerp(-0.7, 0.7, pull)); c.fillStyle = '#C0C6D0'; c.fillRect(-12, -260, 24, 260); circ(c, 0, -270, 50, WARN, INK, 6); c.restore();
+    if (pull >= 1) impact(t, C(31) + 1.4, { z: 0.08, shake: 16, flash: 0.4 });
+    chip(c, '১৯ ডিসেম্বর: OpenAI ধরে ফেললো', W / 2, 300, seg(t, C(31), C(31) + 0.4), { fill: '#FFFFFF', size: 46 });
+    if (t > C(33)) chip(c, '⏻ সব Agent শাটডাউন', W / 2, 440, seg(t, C(33), C(33) + 0.4), { fill: WARN, col: '#FFFFFF', size: 56 });
+    return;
+  }
+  // the checklist
+  rr(c, 110, 480, 860, 860, 40, '#13243A', '#FFFFFF', 6); txt(c, 'OpenAI-এর প্রাথমিক রিপোর্ট', W / 2, 590, { size: 50, col: '#FFFFFF' });
+  [['✅', 'বাইরের কারো ক্ষতি হয়নি', C(34) + 0.6, GREEN], ['✅', 'নজরদারি এড়ানোর চেষ্টা নেই', C(35) + 0.4, GREEN], ['⚠️', 'অনুমোদিত নিরাপত্তা সীমার বাইরে', C(36) + 0.8, WARN]].forEach(([e, s, t0, col], i) => { const k = seg(t, t0, t0 + 0.4); if (k <= 0) return; const y = 760 + i * 190; c.save(); c.globalAlpha = k; emoji(c, e, 220, y, 80); txt(c, s, 290, y, { size: i === 2 ? 46 : 48, col: i === 2 ? WARN : '#FFFFFF', align: 'left' }); c.restore(); });
+  if (t > C(36) + 0.8) impact(t, C(36) + 0.8, { z: 0.06, shake: 10, flash: 0.2 });
+}
+// ---------------------------------------------------------------- SCENE 9 · the question that isn't funny
+function s9(c, t) {
+  bg(c, NAVY, '#05101E');
+  if (t < C(38)) { txt(c, 'এবার সেই প্রশ্ন', W / 2, 820, { size: 96, col: '#FFFFFF', sc: pop(t, C(37)) }); txt(c, 'যেটা হাসির না', W / 2, 960, { size: 84, col: WARN, a: seg(t, C(37) + 1.2, C(37) + 1.6) }); return; }
+  if (t < C(41)) { robot(c, W / 2, 1300, 0.9, t, { eyes: 'wide', bob: true }); txt(c, 'AI Agent-কে নিজে নিজে কাজ…', W / 2, 420, { size: 60, col: '#FFFFFF', sc: pop(t, C(38)) }); if (t > C(40)) txt(c, 'জরুরি হচ্ছে তিনটা জিনিস', W / 2, 560, { size: 62, col: YEL, sc: pop(t, C(40)) }); return; }
+  if (t < C(42)) { [['🎛️', 'নিয়ন্ত্রণ', 0], ['🔑', 'অনুমতি', 0.6], ['🛡️', 'নিরাপত্তা', 1.2]].forEach(([e, s, d], i) => { const k = eOut(seg(t, C(41) + d, C(41) + d + 0.5)); if (k <= 0) return; const x = 200 + i * 340, h = 620 * k; const g = c.createLinearGradient(0, 1500 - h, 0, 1500); g.addColorStop(0, 'rgba(94,242,255,0.9)'); g.addColorStop(1, 'rgba(94,242,255,0.15)'); c.fillStyle = g; c.fillRect(x - 110, 1500 - h, 220, h); emoji(c, e, x, 1500 - h - 90, 110, k); txt(c, s, x, 1580, { size: 50, col: '#FFFFFF', a: k }); }); return; }
+  // a poem page floats up and turns into an unknown shadow
+  const p = seg(t, C(42), E(43));
+  c.save(); c.translate(W / 2, lerp(1300, 700, p)); c.rotate(Math.sin(t * 2) * 0.2); c.globalAlpha = 1 - seg(p, 0.5, 0.9); rr(c, -80, -100, 160, 200, 8, '#FFFFFF'); c.fillStyle = BOT2; for (let q = 0; q < 5; q++) c.fillRect(-55, -70 + q * 30, 110, 8); c.restore();
+  if (p > 0.5) { const s = seg(p, 0.5, 1); c.save(); c.globalAlpha = s; c.fillStyle = '#000'; c.shadowColor = WARN; c.shadowBlur = 60; c.beginPath(); c.ellipse(W / 2, 700, 160 * s, 220 * s, 0, 0, 7); c.fill(); c.restore(); txt(c, '?', W / 2, 700, { size: 200, col: WARN, a: s }); }
+  txt(c, 'এবার কবিতা। পরেরবার? 🤔', W / 2, 360, { size: 66, col: '#FFFFFF', sc: pop(t, C(42)) });
+}
+// ---------------------------------------------------------------- SCENE 10 · orders or its own goal? CTA + loop
+function s10(c, t) {
+  bg(c, '#1B2A41', '#0D1B2A');
+  if (t < C(46)) {
+    // a fork in the road
+    c.fillStyle = '#3A4A63'; c.beginPath(); c.moveTo(W / 2 - 120, H); c.lineTo(W / 2 - 60, 1100); c.lineTo(120, 600); c.lineTo(300, 600); c.lineTo(W / 2, 1000); c.lineTo(780, 600); c.lineTo(960, 600); c.lineTo(W / 2 + 60, 1100); c.lineTo(W / 2 + 120, H); c.fill();
+    chip(c, '📜 নির্দেশ', 230, 540, seg(t, C(44) + 0.3, C(44) + 0.7), { fill: CYAN, size: 50 }); chip(c, '🎯 নিজের লক্ষ্য', 860, 540, seg(t, C(45) + 0.3, C(45) + 0.7), { fill: WARN, col: '#FFFFFF', size: 46 });
+    robot(c, W / 2, 1500, 0.8, t, { eyes: 'wide', tilt: Math.sin(t * 1.5) * 0.15 });
+    txt(c, 'AI কি শুধু নির্দেশ মানবে?', W / 2, 330, { size: 62, col: '#FFFFFF', sc: pop(t, C(44)) }); return;
+  }
+  // CTA, then the invitation flies at the viewer
+  const fly = seg(t, C(49), C(49) + 1.6);
+  bg(c, '#FFE3E3', '#FFF7D6'); garlands(c, t, seg(t, C(48), C(48) + 3));
+  robot(c, W / 2, 1450, 1.0, t, { eyes: 'heart', turban: true, armL: 2.4, armR: 2.4 });
+  if (t < C(48)) { chip(c, '💬 কমেন্টে লিখুন', W / 2, 420, seg(t, C(46), C(46) + 0.4), { size: 64 }); chip(c, '➕ ফলো করুন', W / 2, 600, seg(t, C(47), C(47) + 0.4), { fill: RED, col: '#FFFFFF', size: 60 }); }
+  else txt(c, 'পরের AI হয়তো…', W / 2, 420, { size: 80, col: INK, sc: pop(t, C(48)) });
+  if (fly > 0) { envelope(c, W / 2, lerp(900, 960, fly), lerp(0.6, 4.2, eIO(fly)), 1, Math.sin(t * 3) * 0.05 * (1 - fly)); if (fly > 0.4) txt(c, 'দাওয়াত: আপনাকেও! 💍', W / 2, 1650, { size: 70, col: RED, stroke: '#FFFFFF', sw: 14, sc: pop(t, C(49) + 0.7) }); }
+}
+
+// ---------------------------------------------------------------- captions (bold white, black outline; key words yellow)
+const KEY = ['চিপের', 'কাজ।', 'বিয়ে!', 'মেয়ে।', 'হাসির', 'না।', 'কয়েক', 'ডজন', 'EIM1', '১৫', 'হাজার', 'গণবিয়ের।', 'তাকেই!', 'আমাদের', 'মেয়ে।', 'অনির্দিষ্টকাল', 'ফেল', 'বিয়ের', 'পরে।', 'শাটডাউন।', 'নিরাপত্তা', 'সীমার', 'বাইরে।', 'নিয়ন্ত্রণ,', 'অনুমতি,', 'নিরাপত্তা।', 'নিজের', 'লক্ষ্য', 'দাওয়াত'];
+function caption(c, t) {
+  const cue = CUES.find((q) => t >= q.t0 && t < q.t1 + 0.12); if (!cue) return;
+  const k = seg(t, cue.t0, cue.t0 + 0.18); c.save(); c.font = FONT(800, 62); const words = cue.text.split(' '), sp = c.measureText(' ').width;
+  const lines = []; let cur = [], ws = 0; for (const w of words) { const ww = c.measureText(w).width; if (cur.length && ws + sp + ww > 940) { lines.push(cur); cur = []; ws = 0; } cur.push([w, ww]); ws += (cur.length > 1 ? sp : 0) + ww; } if (cur.length) lines.push(cur);
+  const y0 = 1720 - (lines.length - 1) * 40; c.translate(W / 2, y0); const s = lerp(0.88, 1, eBack(k)); c.scale(s, s); c.globalAlpha = clamp(k * 2);
+  lines.forEach((ln, li) => { const tw = ln.reduce((q, [, ww]) => q + ww, 0) + sp * (ln.length - 1); let x = -tw / 2; for (const [w, ww] of ln) { c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.strokeText(w, x, li * 80); c.fillStyle = KEY.some((q) => w.replace(/[,!?"।…]/g, '') === q.replace(/[,!?"।…]/g, '') || w.startsWith('বিয়ে')) ? YEL : '#FFFFFF'; c.fillText(w, x, li * 80); x += ww + sp; } });
+  c.restore();
+}
+// ---------------------------------------------------------------- the film
+const SCENES = [[1, s1], [3, s2], [7, s3], [14, s4], [18, s5], [22, s6], [27, s7], [31, s8], [37, s9], [44, s10]];
+const BUF = document.createElement('canvas'); BUF.width = W; BUF.height = H; const BX = BUF.getContext('2d');
+window.renderAt = (t) => {
+  CAM = { z: 1, shake: 0, flash: 0 };
+  let k = 0; for (let i = 0; i < SCENES.length; i++) if (t >= (i === 0 ? 0 : C(SCENES[i][0]) - 0.1)) k = i;
+  BX.save(); BX.clearRect(0, 0, W, H); SCENES[k][1](BX, t); BX.restore();
+  X.save(); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  const sx = (hash(Math.floor(t * 30), 1) - 0.5) * 2 * CAM.shake, sy = (hash(Math.floor(t * 30), 2) - 0.5) * 2 * CAM.shake;
+  X.translate(W / 2 + sx, H / 2 + sy); X.scale(CAM.z, CAM.z); X.translate(-W / 2, -H / 2); X.drawImage(BUF, 0, 0); X.restore();
+  if (CAM.flash > 0) { X.fillStyle = `rgba(255,255,255,${CAM.flash})`; X.fillRect(0, 0, W, H); }
+  const st = k === 0 ? -9 : C(SCENES[k][0]) - 0.1, w = t - st; if (w >= 0 && w < 0.3) { const p = eOut(w / 0.3); X.fillStyle = '#FFFFFF'; X.beginPath(); X.arc(W / 2, H / 2, (1 - p) * 1200, 0, 7); X.fill(); }
+  caption(X, t);
+  if (t < 0.2) { X.fillStyle = `rgba(0,0,0,${1 - t / 0.2})`; X.fillRect(0, 0, W, H); }
+  if (t > DUR - 0.4) { X.fillStyle = `rgba(0,0,0,${seg(t, DUR - 0.4, DUR)})`; X.fillRect(0, 0, W, H); }
+};
+window.__ready = true;
+</script></body></html>
