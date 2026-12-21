@@ -59,6 +59,7 @@
               <div class="empty-actions">
                 <button class="primary" data-act="open">Open file</button>
                 <button data-act="sample">Try the sample</button>
+                <a class="hear" href="#showcase">▶ Hear a song mastered here</a>
               </div>
             </div>
           </div>
@@ -199,6 +200,22 @@
           <button class="link" id="resetBtn">Reset this mode</button>
         </section>
       </div>
+      <section class="showcase" id="showcase" lang="bn" aria-labelledby="showH">
+        <div class="show-video">
+          <button class="yt" id="ytPlay" data-id="R1yvgmhXFj4" aria-label="ভিডিও চালান: সেই দিনগুলো কোথায় রাখি? — Rapar Rubel">
+            <img src="https://i.ytimg.com/vi/R1yvgmhXFj4/maxresdefault.jpg" alt="সেই দিনগুলো কোথায় রাখি? মিউজিক ভিডিওর ছবি" loading="lazy" width="1280" height="720">
+            <span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="show-text">
+          <span class="flabel">Made with কর্কশ · শুনে দেখুন</span>
+          <h2 id="showH">সেই দিনগুলো কোথায় রাখি?</h2>
+          <p class="show-by">Sei Dinguli Kothay Rakhi · Rapar Rubel</p>
+          <p>এই গানের কণ্ঠ পরিষ্কার করা আর পুরো গানের মাস্টারিং — সবই হয়েছে কর্কশ দিয়ে। ক্লিক করে শুনুন, আপনার গান বা ভয়েসও এমন শোনাবে।</p>
+          <ul class="show-tags"><li>Voice clean</li><li>De-esser</li><li>Song mastering</li><li>−14 LUFS</li></ul>
+          <a class="show-link" href="https://youtu.be/R1yvgmhXFj4" target="_blank" rel="noopener">YouTube-এ দেখুন ↗</a>
+        </div>
+      </section>
       <section class="guide" lang="bn" aria-labelledby="guideH">
         <h2 id="guideH">কর্কশ — কর্কশ গলা ঠিক করুন, ভয়েস ক্লিন করুন, গান মাস্টার করুন</h2>
         <p class="lead">কর্কশ (Korkosh) একটি ফ্রি অনলাইন ভয়েস ক্লিনার ও মাস্টারিং টুল। খরখরে বা কর্কশ গলা, তীক্ষ্ণ “স” শব্দ, ফ্যান-এসির নয়েজ, বিদ্যুতের হাম — এক ক্লিকে ঠিক হয়। ভয়েস-ওভার, পডকাস্ট, ইউটিউব, রিল, ক্লাস রেকর্ডিং বা নিজের গান — সবকিছুর জন্য। সব কাজ আপনার ব্রাউজারেই হয়, কিছু আপলোড হয় না।</p>
@@ -247,5 +264,15 @@
 
   <div class="drop" id="drop" hidden><div>Drop to open</div></div>
   <script type="module" src="js/app.js"></script>
+  <script>
+    document.getElementById('ytPlay').addEventListener('click', function () {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + this.dataset.id + '?autoplay=1&rel=0';
+      f.title = 'সেই দিনগুলো কোথায় রাখি? — Rapar Rubel';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      this.replaceWith(f);
+    });
+  </script>
 </body>
 </html>

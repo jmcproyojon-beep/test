@@ -300,3 +300,25 @@ footer .credit a { color: var(--accent-text); }
 .steps em { font-style: normal; font-weight: 600; color: var(--ink); }
 .agents { border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; font-family: var(--font-body); }
 .agents h3 { margin: 0 0 4px; font-size: .9rem; } .agents p { margin: 0; font-size: .85rem; line-height: 1.6; color: var(--muted); }
+/* ---------- showcase: a song mastered with Korkosh ---------- */
+.showcase { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); font-family: "Hind Siliguri", var(--font, sans-serif); position: relative; overflow: hidden; }
+.showcase::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #396000, #dab716, #ff671a, #fa3518); }
+.show-video { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.show-video iframe, .yt { width: 100%; height: 100%; border: 0; display: block; }
+.yt { position: relative; padding: 0; cursor: pointer; background: #000; border-radius: 0; }
+.yt img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease, filter .4s ease; }
+.yt:hover img, .yt:focus-visible img { transform: scale(1.03); filter: brightness(.85); }
+.yt-play { position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #ff671a, #fa3518); box-shadow: 0 10px 30px -8px rgba(250, 53, 24, .7); transition: transform .2s ease; }
+.yt:hover .yt-play { transform: scale(1.08); }
+.yt-play svg { width: 34px; height: 34px; fill: #fff; margin-left: 4px; }
+.show-text { display: grid; gap: 8px; align-content: center; }
+.show-text h2 { margin: 0; font-family: "Anek Bangla", sans-serif; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.2; }
+.show-by { margin: 0; color: var(--accent-text); font-weight: 600; }
+.show-text p { margin: 0; line-height: 1.65; }
+.show-tags { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.show-tags li { font: 500 .75rem var(--font-mono); padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.show-link { justify-self: start; font-weight: 600; color: var(--accent-text); }
+.hear { display: inline-block; margin-top: 10px; font-size: .85rem; color: var(--wave-after); text-decoration: none; }
+.hear:hover { text-decoration: underline; }
+@media (max-width: 760px) { .showcase { grid-template-columns: 1fr; padding: 16px; } .yt-play { width: 60px; height: 60px; } }
+.empty-actions .hear { flex-basis: 100%; text-align: center; margin-top: 2px; }

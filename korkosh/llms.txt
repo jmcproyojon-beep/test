@@ -19,6 +19,9 @@ URL: https://korkosh.vercel.app/
 5. Adjust on the EQ graph (drag dots) and compressor graph; press B to compare original and processed; Undo action restores previous settings.
 6. Download as WAV 24-bit, WAV 16-bit or MP3 320k, mono or stereo.
 
+## Sample
+- "সেই দিনগুলো কোথায় রাখি? (Sei Dinguli Kothay Rakhi)" by Rapar Rubel: vocals cleaned and the song mastered with Korkosh. https://youtu.be/R1yvgmhXFj4
+
 ## Facts
 - Price: free. Account: none. Privacy: all processing is local in the browser.
 - Languages: Bangla and English.
