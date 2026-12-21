@@ -427,8 +427,11 @@ const drawWave = () => {
   }
   g.globalAlpha = 1;
   g.fillStyle = css('--screen-text'); g.font = `${10 * dpr}px "IBM Plex Mono", monospace`;
-  const every = total > 600 ? 60 : total > 120 ? 15 : total > 30 ? 5 : 1;
-  for (let t = every; t < total; t += every) { const x = (t / total) * w; g.fillRect(x, h - 6 * dpr, 1, 6 * dpr); if ((t / every) % 2 === 0 || total <= 30) g.fillText(fmt(t).replace(/\.\d$/, ''), x + 3 * dpr, h - 4 * dpr); }
+  // space time labels by the canvas width so they never overlap on a phone
+  const pxPerSec = w / dpr / total;
+  const every = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pxPerSec >= 22) || 1200;
+  const labelEvery = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200].find((s) => s % every === 0 && s * pxPerSec >= 52) || every;
+  for (let t = every; t < total; t += every) { const x = (t / total) * w; g.fillRect(x, h - 6 * dpr, 1, 6 * dpr); if (t % labelEvery === 0) g.fillText(fmt(t).replace(/\.\d$/, ''), x + 3 * dpr, h - 4 * dpr); }
   g.fillStyle = '#ffffff'; g.shadowColor = played; g.shadowBlur = 10 * dpr;
   g.fillRect(Math.round(px), 0, Math.max(2, 2 * dpr), h);
   g.shadowBlur = 0;
