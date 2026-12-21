@@ -143,3 +143,23 @@ A cinematography vocabulary and prompt formula for AI video and image prompts (V
   - Village: golden hour, dappled light through banana leaves, slow dolly in, warm earth tones.
   - Product (ACI): clean surface, softbox, condensation droplets, slow 360 orbit, vibrant high-key.
 - Pairs with `gflow-cli` (it runs the prompts on Google Flow) and with the user's `paloanvp` skill.
+
+## visual-skills (installed Dec 2026 from smixs/visual-skills, CC BY 4.0, credit Serge Shima)
+Two director-level prompt skills; they write prompts, they don't generate.
+- **`video`** (`.claude/skills/video`) is for AI video prompts on Seedance, Kling, Veo, Runway, Luma, Pika and Sora. It also does storyboards, shot lists and treatments.
+  - **Mandatory reading order:** `references/dramaturgy.md`, then `references/universal-rules.md`, then ONE model file (`veo.md` for Google Flow / Veo, `kling.md`, `seedance.md`), then any task files.
+  - **Core idea:** one emotion, a few shots, three concrete details per shot (environmental pressure + physical micro-action + a sound or visual motif), motivated camera, and a named final image.
+  - **Checks before sending:**
+    - Non-progressive test: cut any shot that changes neither the viewer state nor the story state.
+    - Peak-end: name the strongest moment and the final image.
+    - For more than one clip or over 15 s: also run `retention.md`.
+  - **Output formats:** A single prompt, B multi-clip, C storyboard table, D prompt audit, E treatment, F Veo JSON.
+- **`image`** (`.claude/skills/image`) is for image prompts on Nano Banana (NB2.1 / NB3 / NBP) and GPT Image 2.6 / 2.5: product shots, posters, character sheets, keyframes, storyboards, layers and SVG.
+  - `random` → Style Roulette (`scripts/style-roulette.py`, offline).
+  - `extract` → copy a reference's style (vision-decomposer).
+- **Combining the prompt skills:**
+  - `video` / `image` do the dramaturgy and model syntax.
+  - `cinematic-video-prompt` supplies the camera and light vocabulary.
+  - `paloanvp` handles Bangla voice and text rules.
+  - `gflow-cli` runs the prompts on Google Flow.
+- Prompts are in English; explain in Bangla. Any Bangla on-screen text goes in post, never inside the generation.
