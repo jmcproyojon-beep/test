@@ -123,3 +123,23 @@ Real-sounding SFX without any key. Use it instead of numpy synthesis for foley.
 - **Defaults for reels:** `--aspect 9:16`, `--model veo-lite` or `omni-1.2-flash`. Set `GFLOW_CLI_PROJECT=<id>` when looping so every call reuses one project. Use `--max-credits N` to cap spend.
 - **Never share auth profiles.** The profile folder holds Google cookies.
 - **Retiring models:** `omni-flash`, `veo-fast` and `veo-quality` retired on 2026-12-07; `nano-pro` retires on 2026-12-22.
+
+## cinematic-video-prompt (installed Dec 2026 from Rylaispirit/cinematic-video-prompt-skill, MIT)
+A cinematography vocabulary and prompt formula for AI video and image prompts (Veo / Google Flow / Kling / Runway / Sora / Midjourney). The source is written in Vietnamese. **For this user: the prompt is always in English, and the explanation is in Bangla, not Vietnamese.**
+- **Installed skills:** `cinematic-video-prompt` (with `references/`, 700+ terms), plus the bonus skills `character-sheet-lite` (3-view character sheet for consistency) and `oriental-scene-lite`.
+- **Video formula, one clip of 5–10 s:** `[Shot size + angle], [subject + look], [one action], [setting + weather], [lighting], [ONE camera move], [style + colour], [mood], [lens/tech]`. Pick 1–2 keywords per block, at most about 8 technical terms.
+- **Rules that fix most failures:**
+  - **Beats:** time-coded blocks (`0-4s: … 4-10s: …`), at most 3–5 beats per 10 s.
+  - **Cuts:** write `single continuous shot, no cuts`, or "N hard-cut shots, total Xs".
+  - **Characters:** repeat the full character description in every clip, one location per clip.
+  - **Unusual things:** describe the parts of an unusual object or animal; don't just name it.
+  - **Emotion:** write it as an ordered beat chain, plus an explicit ban line for what must not happen.
+  - **Text:** generated text is unreliable, so add `no subtitles, no on-screen text, no watermark` and put all Bangla text in post.
+  - **Events:** state the position, the second and the visible result.
+  - **IP:** no copyrighted film or studio names.
+- **Reply format:** the English prompt in a code block, then one Bangla line explaining the angle, light and move. For a sequence, number the clips and state what stays fixed (character, style, colour).
+- **Bangladeshi presets:**
+  - Dhaka street at night: low angle, rickshaw neon, wet asphalt reflections, side tracking.
+  - Village: golden hour, dappled light through banana leaves, slow dolly in, warm earth tones.
+  - Product (ACI): clean surface, softbox, condensation droplets, slow 360 orbit, vibrant high-key.
+- Pairs with `gflow-cli` (it runs the prompts on Google Flow) and with the user's `paloanvp` skill.
