@@ -907,8 +907,9 @@ const init = () => {
   applyTheme(store.get(THEME_KEY));
   workers.forEach((w) => call(w, { type: 'warmup' }).catch((err) => setStatus(`Noise removal could not start: ${err.message}`, 'err')));
   fetch(new URL('../sample/korkosh-sample.mp3', import.meta.url), { method: 'HEAD' })
-    .then((r) => { if (!r.ok) document.querySelector('[data-act="sample"]').hidden = true; })
-    .catch(() => { document.querySelector('[data-act="sample"]').hidden = true; });
+    // hide only when the sample truly is missing; a slow or failed check keeps the button
+    .then((r) => { if (r.status === 404) document.querySelector('[data-act="sample"]').hidden = true; })
+    .catch(() => {});
 };
 
 init();
