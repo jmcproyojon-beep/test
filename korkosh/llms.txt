@@ -25,4 +25,5 @@ URL: https://korkosh.vercel.app/
 ## Facts
 - Price: free. Account: none. Privacy: all processing is local in the browser.
 - Languages: Bangla and English.
+- Installable app (PWA): add to the home screen on Android, iPhone or desktop; works offline after the first visit; audio can be shared straight into it from other apps.
 - Noise removal: RNNoise. Loudness: ITU BS.1770 LUFS with true-peak limiting.

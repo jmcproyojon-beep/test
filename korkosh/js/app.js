@@ -193,8 +193,8 @@ const seek = (t) => {
   const video = $('video'); if (!video.hidden) video.currentTime = t;
   if (playing) restartAt(t); else { offset = t; draw(); }
 };
-const setPlayIcon = () => { $('playIcon').innerHTML = playing ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<path d="M7 4.5v15l13-7.5z"/>'; $('play').setAttribute('aria-label', playing ? 'Pause (Space)' : 'Play (Space)'); };
-const setAB = (v) => { ab = v; for (const b of $('ab').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ab === v)); applyAB(); $('screenLabel').textContent = `${v === 'after' ? (S.mode === 'song' ? 'Mastered' : 'Cleaned') : 'Original'} · ${app.name}`; draw(); };
+const setPlayIcon = () => { $('playIcon').innerHTML = playing ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<path d="M7 4.5v15l13-7.5z"/>'; $('qbPlayIcon').innerHTML = $('playIcon').innerHTML; $('play').setAttribute('aria-label', playing ? 'Pause (Space)' : 'Play (Space)'); };
+const setAB = (v) => { ab = v; $('qbABLabel').textContent = v === 'after' ? 'আগে / পরে' : 'আসলটা শুনছেন'; for (const b of $('ab').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ab === v)); applyAB(); $('screenLabel').textContent = app.name ? `${v === 'after' ? (S.mode === 'song' ? 'Mastered' : 'Cleaned') : 'Original'} · ${app.name}` : 'No file'; draw(); };
 const setLoop = (on) => { looping = on; $('loop').setAttribute('aria-pressed', String(on)); if (playing) restartAt(now()); };
 
 // Settings changed: hear it at once; loudness catches up in the background.
@@ -292,6 +292,7 @@ const decode = async (arrayBuffer) => {
 const setOriginal = async (channels, name, videoFile = null) => {
   pause(); offset = 0;
   app.original = channels; app.source = channels; app.name = name;
+  $('quickbar').hidden = false; document.body.classList.add('has-audio');
   app.cleanKey = S.noise || S.hum ? '' : cleanKeyOf();
   app.lufsOrig = NaN; app.gainDb = 0;
   app.isVideo = Boolean(videoFile);
@@ -898,6 +899,43 @@ const bind = () => {
   new ResizeObserver(() => { peaks.key = ''; draw(); drawEq(); drawComp(); }).observe(document.body);
 };
 
+// ---------- installable app: install button, shared files, shortcuts ----------
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const setupApp = () => {
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+  window.addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; setStatus('কর্কশ ইনস্টল হয়েছে — হোম স্ক্রিন থেকে খুলুন।', 'ok'); });
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone();
+  if (ios) $('installBtn').hidden = false;
+  $('installBtn').addEventListener('click', async () => {
+    if (installEvt) { installEvt.prompt(); const { outcome } = await installEvt.userChoice; if (outcome === 'accepted') $('installBtn').hidden = true; installEvt = null; return; }
+    $('iosTip').hidden = false;
+  });
+  $('iosTipClose').addEventListener('click', () => { $('iosTip').hidden = true; });
+
+  // quick bar (phones)
+  $('qbPlay').addEventListener('click', () => $('play').click());
+  $('qbAB').addEventListener('click', () => { if (app.original) setAB(ab === 'after' ? 'before' : 'after'); });
+  $('qbAction').addEventListener('click', () => { if (!$('actionBtn').disabled) $('actionBtn').click(); else $('actionBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('qbSave').addEventListener('click', () => { $('exportH').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+  // launched from a shortcut, a shared file or "Open with"
+  const q = new URLSearchParams(location.search);
+  const mode = q.get('mode');
+  if (mode && mode !== S.mode) document.querySelector(`#modeTabs [data-mode="${mode}"]`)?.click();
+  if (q.get('act') === 'record') setTimeout(() => $('recBtn').click(), 300);
+  if (q.get('shared')) {
+    caches.open('korkosh-share').then(async (c) => {
+      const r = await c.match('/shared-file'); if (!r) return;
+      const blob = await r.blob(); await c.delete('/shared-file');
+      openFile(new File([blob], decodeURIComponent(r.headers.get('x-name') || 'shared-audio'), { type: blob.type }));
+    }).catch(() => {});
+  }
+  if ('launchQueue' in window) window.launchQueue.setConsumer(async (p) => { if (p.files?.length) openFile(await p.files[0].getFile()); });
+  if (q.has('source') || q.has('shared')) history.replaceState(null, '', location.pathname + location.hash);
+};
+
 const init = () => {
   if (location.protocol === 'file:') { setStatus('Open Korkosh through a web server: run “node serve.mjs” in the korkosh folder.', 'err'); return; }
   startWorkers();
@@ -905,6 +943,7 @@ const init = () => {
   syncUI();
   bind();
   applyTheme(store.get(THEME_KEY));
+  setupApp();
   workers.forEach((w) => call(w, { type: 'warmup' }).catch((err) => setStatus(`Noise removal could not start: ${err.message}`, 'err')));
   fetch(new URL('../sample/korkosh-sample.mp3', import.meta.url), { method: 'HEAD' })
     // hide only when the sample truly is missing; a slow or failed check keeps the button
