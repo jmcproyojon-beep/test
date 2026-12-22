@@ -1,0 +1,206 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Anek'; src: url('assets/fonts/anek.woff2') format('woff2'); font-weight: 100 900; }
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="cues.js"></script>
+<script type="module">
+// 45-one-minute-ai-ep1 — «1-Minute AI · পর্ব ১: এক মাসের ফেসবুক পোস্ট, দশ মিনিটে» (9:16 reel). In the look of the client's
+// reference: a soft grey studio ground, bold black type set in staggered weights that slides in, and real people as
+// white-outlined photo stickers (Pexels footage cut out with rembg) that slide and float. Screens (chat, the 30-row
+// table, Google Sheets) are drawn in code with a sample boutique, never a client's data. Every beat starts on its line.
+const W = 1080, H = 1920, FPS = 30;
+const CUES = window.CUES, C = (i) => CUES[i - 1].t0, E = (i) => CUES[i - 1].t1;
+const DUR = window.FILM_DUR;
+window.DEMO = { width: W, height: H, fps: FPS, duration: DUR };
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+for (const w of [400, 600, 800]) await document.fonts.load(`${w} 60px Anek`, 'এক মাসের পোস্ট ধাপ ০১২৩ AI Claude');
+await document.fonts.load('60px "Noto Color Emoji"', '💡🔖');
+await document.fonts.ready;
+const loadImg = (s) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = s; });
+const ST = {};
+for (const k of ['boutique', 'coffee', 'confused', 'phone', 'saree', 'shopping', 'stressed', 'rubel_present2', 'rubel_present4', 'rubel_present6']) ST[k] = await loadImg(`assets/stickers/${k}.png`);
+for (const k of ['typing', 'student']) ST[k] = await loadImg(`assets/stickers/${k}.jpg`);
+
+// ---------------------------------------------------------------- palette + helpers
+const INK = '#111111', GREY = '#6B6B6B', ACC = '#1F7AE0', GREEN = '#1E9E5A', RED = '#E53935', YEL = '#FFD23F', PAPER = '#FFFFFF';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3), eIO = (x) => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x, s = 1.5) => { x = clamp(x); const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const FONT = (w, s) => `${w} ${s}px Anek, "Liberation Sans", "Noto Color Emoji"`;
+const bn = (n) => String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+function rr(c, x, y, w, h, r, fill, stroke, lw = 4) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function txt(c, s, x, y, { size = 60, w = 800, col = INK, align = 'left', a = 1, base = 'middle' } = {}) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.font = FONT(w, size); c.textAlign = align; c.textBaseline = base; c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
+function emoji(c, e, x, y, size, a = 1, rot = 0) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.font = `${size}px "Noto Color Emoji"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 0, 0); c.restore(); }
+// the studio ground of the reference
+function ground(c) { const g = c.createRadialGradient(W / 2, H * 0.42, 100, W / 2, H * 0.5, 1300); g.addColorStop(0, '#FAFAFA'); g.addColorStop(0.55, '#E9E9E9'); g.addColorStop(1, '#C9C9C9'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+// staggered headline: lines = [[text, weight, size, dx]] that slide in from the right one after another (like the reference)
+function headline(c, lines, x, y, t, t0, { gap = 1.12, stagger = 0.12, out = null } = {}) {
+  let yy = y; lines.forEach(([s, w, size, dx = 0, col = INK], i) => { const k = eOut(seg(t, t0 + i * stagger, t0 + i * stagger + 0.45)); const o = out ? eIO(seg(t, out, out + 0.35)) : 0; c.save(); c.globalAlpha = k * (1 - o); txt(c, s, x + dx + (1 - k) * 220 - o * 260, yy + size * 0.5, { size, w, col }); c.restore(); yy += size * gap; });
+}
+// a photo sticker (already outlined): slides in from a side with a little overshoot, floats, drops a soft shadow
+function sticker(c, img, cx, cy, h, t, t0, { from = 1, rot = -0.03, out = null, card = false } = {}) {
+  if (!img) return; const k = seg(t, t0, t0 + 0.55); if (k <= 0) return; const o = out ? eIO(seg(t, out, out + 0.4)) : 0; if (o >= 1) return;
+  const w = h * img.naturalWidth / img.naturalHeight, x = cx + (1 - eBack(k)) * from * 900 - o * from * 1100, y = cy + Math.sin(t * 1.6 + cx) * 6;
+  c.save(); c.translate(x, y); c.rotate(rot + Math.sin(t * 1.2) * 0.008);
+  c.shadowColor = 'rgba(0,0,0,0.28)'; c.shadowBlur = 40; c.shadowOffsetY = 22;
+  if (card) { rr(c, -w / 2 - 16, -h / 2 - 16, w + 32, h + 32, 18, PAPER); c.shadowColor = 'transparent'; c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 10); c.clip(); c.drawImage(img, -w / 2, -h / 2, w, h); c.restore(); }
+  else c.drawImage(img, -w / 2, -h / 2, w, h);
+  c.restore();
+}
+function brand(c) { rr(c, W - 230, 70, 160, 64, 32, INK); txt(c, 'rr', W - 194, 103, { size: 40, col: '#FFFFFF', w: 800 }); txt(c, '1-Min AI', W - 150, 104, { size: 26, col: YEL, w: 700 }); }
+function badge(c, n, t, t0) { const k = eBack(seg(t, t0, t0 + 0.4)); if (k <= 0) return; c.save(); c.translate(140, 140); c.scale(k, k); c.beginPath(); c.arc(0, 0, 70, 0, 7); c.fillStyle = INK; c.fill(); txt(c, 'ধাপ', 0, -22, { size: 30, col: YEL, align: 'center', w: 700 }); txt(c, bn(n), 0, 22, { size: 62, col: '#FFFFFF', align: 'center' }); c.restore(); }
+function chipS(c, s, x, y, k, { fill = INK, col = '#FFFFFF', size = 46 } = {}) { if (k <= 0) return; c.save(); c.translate(x, y); c.scale(eBack(k), eBack(k)); c.font = FONT(800, size); const w = c.measureText(s).width + 56; rr(c, -w / 2, -size * 0.8, w, size * 1.6, size * 0.8, fill); txt(c, s, 0, 2, { size, col, align: 'center' }); c.restore(); }
+// a laptop with a chat window: typed text appears letter by letter
+function laptop(c, cx, cy, s, k, inner) { if (k <= 0) return; c.save(); c.translate(cx + (1 - eOut(k)) * 900, cy); c.scale(s, s); c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 40; c.shadowOffsetY = 20; rr(c, -440, -300, 880, 560, 30, '#2A2D34'); c.shadowColor = 'transparent'; rr(c, -416, -276, 832, 512, 12, '#FFFFFF'); c.save(); c.beginPath(); c.rect(-416, -276, 832, 512); c.clip(); inner(c); c.restore(); c.fillStyle = '#B9BEC7'; c.beginPath(); c.moveTo(-500, 262); c.lineTo(500, 262); c.lineTo(540, 300); c.lineTo(-540, 300); c.closePath(); c.fill(); c.restore(); }
+function typed(s, t, t0, cps = 22) { const n = Math.floor(Math.max(0, t - t0) * cps); return [...s].slice(0, n).join(''); }
+function wrapLines(c, s, maxW) { const out = []; for (const para of s.split('\n')) { let cur = ''; for (const w of para.split(' ')) { const tr = cur ? cur + ' ' + w : w; if (c.measureText(tr).width > maxW && cur) { out.push(cur); cur = w; } else cur = tr; } out.push(cur); } return out; }
+function chatWin(c, title, msgs, t) {   // msgs: [{who:'me'|'ai', text, t0, cps}]
+  c.fillStyle = '#F7F7F8'; c.fillRect(-416, -276, 832, 512); c.fillStyle = '#FFFFFF'; c.fillRect(-416, -276, 832, 60); txt(c, title, -390, -246, { size: 26, w: 700, col: '#444' });
+  let y = -190; for (const m of msgs) { const s = m.full ? m.text : typed(m.text, t, m.t0, m.cps || 22); if (!s) continue; c.font = FONT(600, 32); const lines = wrapLines(c, s, 600); const h = lines.length * 42 + 28, me = m.who === 'me', x = me ? 380 - 640 : -390; rr(c, x, y, 640, h, 16, me ? '#DCEBFF' : '#FFFFFF', '#E3E3E3', 2); lines.forEach((l, i) => txt(c, l, x + 18, y + 34 + i * 42, { size: 32, w: 600, col: '#222' })); y += h + 14; }
+}
+
+// ---------------------------------------------------------------- the scenes
+function sHook(c, t) {
+  ground(c); brand(c);
+  headline(c, [['এক মাসের', 600, 70], ['ফেসবুক পোস্ট', 800, 110], ['দশ মিনিটে', 800, 130, 0, ACC], ['কীভাবে?', 500, 70, 0, GREY]], 80, 240, t, 0.1, { stagger: 0.35 });
+  // a 30-box calendar that fills itself
+  const k = seg(t, 0.6, 1.0); if (k > 0) { c.save(); c.translate(560 + (1 - eOut(k)) * 600, 1210); c.rotate(0.03); c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 30; c.shadowOffsetY = 16; rr(c, -230, -260, 460, 520, 24, PAPER); c.shadowColor = 'transparent'; rr(c, -230, -260, 460, 80, [24, 24, 0, 0], RED); txt(c, '৩০ দিন', 0, -220, { size: 42, col: '#FFFFFF', align: 'center' }); for (let i = 0; i < 30; i++) { const x = -200 + (i % 6) * 67, y = -160 + Math.floor(i / 6) * 80; const f = seg(t, 1.0 + i * 0.06, 1.15 + i * 0.06); rr(c, x, y, 58, 66, 8, f > 0 ? '#E8F5E9' : '#F2F2F2', '#DDD', 2); if (f > 0) txt(c, '✓', x + 29, y + 34, { size: 40 * eBack(f), col: GREEN, align: 'center' }); } c.restore(); }
+  sticker(c, ST.confused, 250, 1420, 620, t, C(1) + 1.6, { from: -1, rot: 0.03 });
+}
+function sIntro(c, t) {
+  ground(c); brand(c);
+  sticker(c, ST.rubel_present4, 330, 1060, 1000, t, C(2), { from: -1, rot: 0 });
+  headline(c, [['আমি', 500, 64], ['রুবেল', 800, 130], ['ব্যবসায়ীদের জন্য', 600, 54, 0, GREY], ['প্রতি সপ্তাহে', 600, 54, 0, GREY], ['১ মিনিটের AI টিপ', 800, 70, 0, ACC]], 560, 420, t, C(2) + 0.2, { stagger: 0.25 });
+  // lower third
+  const k = eOut(seg(t, C(2) + 0.8, C(2) + 1.2)); c.save(); c.globalAlpha = k; rr(c, 60 - (1 - k) * 300, 1500, 760, 150, 24, INK); txt(c, 'Rapar Rubel', 100 - (1 - k) * 300, 1555, { size: 56, col: '#FFFFFF' }); txt(c, '1-Minute AI', 100 - (1 - k) * 300, 1615, { size: 38, col: YEL, w: 700 }); c.restore();
+}
+const BIZ = 'আমার ব্যবসা: হাতে বানানো শাড়ি ও থ্রি-পিস (ঢাকা)। কাস্টমার: ২০-৪০ বছরের নারী, অনলাইনে কেনেন। দাম: ১,৫০০-৬,০০০ টাকা।';
+const PROMPT = 'আমার জন্য ৩০ দিনের ফেসবুক পোস্ট প্ল্যান দাও, বাংলিশে, টেবিলে: তারিখ | পোস্ট আইডিয়া | ক্যাপশন | ছবির আইডিয়া।';
+const ADDON = 'প্রতি সপ্তাহে একটা কাস্টমারের প্রশ্নের উত্তর, একটা অফার, আর একটা বিহাইন্ড দ্য সিন রাখো।';
+function sStep1(c, t) {
+  ground(c); brand(c); badge(c, 1, t, C(3));
+  headline(c, [['ফ্রি ChatGPT / Claude', 700, 56, 0, GREY], ['ব্যবসার পরিচয়', 800, 96], ['৩ লাইনে', 800, 96, 0, ACC]], 260, 90, t, C(3) + 0.2, { stagger: 0.2 });
+  laptop(c, W / 2, 820, 1.05, seg(t, C(3) + 0.6, C(3) + 1.1), (c) => chatWin(c, 'নতুন চ্যাট · Free', [{ who: 'me', text: BIZ, t0: C(3) + 1.2, cps: 24 }], t));
+  sticker(c, ST.saree, 800, 1450, 640, t, C(3) + 1.2, { from: 1, rot: -0.02 });
+  ['কী বিক্রি করেন', 'কারা কেনে', 'দাম কেমন'].forEach((s, i) => chipS(c, '✓ ' + s, 270, 1300 + i * 120, seg(t, C(3) + 2.4 + i * 0.9, C(3) + 2.8 + i * 0.9), { fill: PAPER, col: INK, size: 44 }));
+}
+function sStep2(c, t) {
+  ground(c); brand(c); badge(c, 2, t, C(4));
+  headline(c, [['এই প্রম্পটটা লিখুন', 800, 80], ['স্ক্রিনশট নিয়ে রাখুন 📸', 600, 48, 0, GREY]], 260, 110, t, C(4) + 0.2);
+  // the prompt card, typed slowly and held (viewers screenshot this)
+  const k = eOut(seg(t, C(4) + 0.4, C(4) + 0.9)); c.save(); c.translate(W / 2 + (1 - k) * 900, 760); c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 40; c.shadowOffsetY = 18; rr(c, -470, -330, 940, 660, 30, PAPER); c.shadowColor = 'transparent';
+  rr(c, -470, -330, 940, 80, [30, 30, 0, 0], INK); txt(c, '💬 প্রম্পট', -430, -290, { size: 40, col: YEL });
+  c.font = FONT(700, 46); const s = typed(PROMPT, t, C(4) + 1.0, (PROMPT.length) / Math.max(1, E(4) - C(4) - 2.5)); wrapLines(c, s, 860).forEach((l, i) => { txt(c, l, -430, -190 + i * 66, { size: 46, w: 700 }); });
+  if (s.length === PROMPT.length) { const p = 0.5 + 0.5 * Math.sin(t * 5); c.save(); c.globalAlpha = 0.15 * p; rr(c, -460, -240, 920, 540, 20, YEL); c.restore(); }
+  c.restore();
+  sticker(c, ST.typing, 300, 1450, 480, t, C(4) + 1.2, { from: -1, rot: -0.04, card: true });
+  chipS(c, '👇 হুবহু কপি করুন', 760, 1400, seg(t, C(4) + 2.0, C(4) + 2.4), { fill: YEL, col: INK, size: 46 });
+}
+const ROWS = ['নতুন কালেকশন রিভিল', 'কাস্টমার রিভিউ', 'শাড়ি পরার ৩ টিপস', 'ঈদ অফার ১০%', 'তাঁতির হাতের কাজ', 'প্রশ্ন: ডেলিভারি কতদিন?', 'রঙ মিলানোর গাইড', 'স্টাইলিং রিল', 'ফ্ল্যাশ সেল', 'প্যাকিং বিহাইন্ড দ্য সিন'];
+function table(c, x, y, w, rows, scroll, t, { tags = false, hi = -1 } = {}) {
+  c.save(); c.beginPath(); c.rect(x, y, w, 860); c.clip(); rr(c, x, y, w, 860, 16, PAPER); const cols = [70, 300, 300, w - 670];
+  for (let r = -1; r < 30; r++) { const yy = y + 60 + r * 62 - scroll; if (yy < y - 62 || yy > y + 860) continue; const head = r === -1; c.fillStyle = head ? INK : (r === hi ? '#FFF3B0' : (r % 2 ? '#F6F7F9' : PAPER)); c.fillRect(x, head ? y : yy, w, 62); let xx = x + 14;
+    const cells = head ? ['তারিখ', 'পোস্ট আইডিয়া', 'ক্যাপশন', 'ছবি'] : [bn(r + 1), ROWS[r % 10], 'Ajker special…', '📷'];
+    cells.forEach((s, i) => { txt(c, s, xx, (head ? y : yy) + 32, { size: 26, w: head ? 800 : 600, col: head ? '#FFFFFF' : '#222' }); xx += cols[i]; });
+    if (tags && !head) { const tg = [['প্রশ্নের উত্তর', '#E3F2FD', ACC], ['অফার', '#FFEBEE', RED], ['বিহাইন্ড দ্য সিন', '#E8F5E9', GREEN]][r % 7 === 5 ? 0 : r % 7 === 3 ? 1 : r % 7 === 6 ? 2 : 3]; if (tg) { rr(c, x + w - 230, yy + 12, 210, 40, 20, tg[1]); txt(c, tg[0], x + w - 125, yy + 33, { size: 22, col: tg[2], align: 'center', w: 700 }); } } }
+  c.restore();
+}
+function sResult(c, t) {
+  ground(c); brand(c);
+  headline(c, [['দেখুন —', 600, 60, 0, GREY], ['৩০টা পোস্ট ✓', 800, 100], ['ক্যাপশনসহ ✓', 800, 100, 0, GREEN]], 80, 120, t, C(5) + 0.1, { stagger: 0.3 });
+  const k = eOut(seg(t, C(5) + 0.5, C(5) + 1.0)); c.save(); c.translate((1 - k) * 900, 0); table(c, 90, 560, 900, ROWS, eIO(seg(t, C(5) + 1.2, E(5))) * 1300, t); c.restore();
+  sticker(c, ST.phone, 820, 1500, 560, t, C(5) + 0.8, { from: 1 });
+  chipS(c, '⏱ এক মিনিটে', 300, 1560, seg(t, C(5) + 2.2, C(5) + 2.6), { fill: YEL, col: INK, size: 54 });
+}
+function sStep3(c, t) {
+  ground(c); brand(c); badge(c, 3, t, C(6));
+  if (t < C(6) + 3.2) { sticker(c, ST.rubel_present6, 760, 1100, 1000, t, C(6), { from: 1, rot: 0 }); headline(c, [['আসল', 600, 80, 0, GREY], ['ট্রিক', 800, 170], ['এখানেই 💡', 800, 100, 0, ACC]], 80, 420, t, C(6) + 0.2, { stagger: 0.3 }); return; }
+  headline(c, [['প্রম্পটে যোগ করুন', 800, 72]], 260, 110, t, C(6) + 3.2);
+  laptop(c, W / 2, 760, 1.05, seg(t, C(6) + 3.3, C(6) + 3.7), (c) => chatWin(c, 'একই চ্যাটে', [{ who: 'me', text: PROMPT, full: true }, { who: 'ai', text: '✅ ৩০ দিনের প্ল্যান তৈরি…', full: true }, { who: 'me', text: ADDON, t0: C(6) + 3.9, cps: 16 }], t));
+  [['❓ প্রশ্নের উত্তর', ACC], ['🏷 অফার', RED], ['🎬 বিহাইন্ড দ্য সিন', GREEN]].forEach(([s, col], i) => chipS(c, s, W / 2, 1260 + i * 130, seg(t, C(6) + 4.6 + i * 0.8, C(6) + 5.0 + i * 0.8), { fill: col, size: 48 }));
+}
+function sWhy(c, t) {
+  ground(c); brand(c);
+  headline(c, [['শুধু বিক্রি না —', 600, 72, 0, GREY], ['বিক্রি +', 800, 120], ['বিশ্বাস 🤝', 800, 140, 0, GREEN]], 80, 140, t, C(7) + 0.1, { stagger: 0.5 });
+  const k = eOut(seg(t, C(7) + 0.4, C(7) + 0.9)); c.save(); c.translate((1 - k) * 900, 0); c.globalAlpha = 0.95; table(c, 90, 820, 900, ROWS, 120 + (t - C(7)) * 30, t, { tags: true }); c.restore();
+  sticker(c, ST.shopping, 540, 1480, 520, t, C(7) + 1.5, { from: -1, rot: 0.02 });
+}
+function sheet(c, x, y, w, hi, t) {
+  c.save(); rr(c, x, y, w, 900, 14, PAPER, '#D0D0D0', 2); rr(c, x, y, w, 70, [14, 14, 0, 0], '#0F9D58'); txt(c, '📊 পোস্ট প্ল্যান · Google Sheets', x + 24, y + 36, { size: 30, col: '#FFFFFF', w: 700 });
+  for (let r = 0; r < 12; r++) { const yy = y + 70 + r * 68; c.fillStyle = r === hi ? '#FFF3B0' : PAPER; c.fillRect(x, yy, w, 68); c.strokeStyle = '#E0E0E0'; c.lineWidth = 2; c.strokeRect(x, yy, w, 68); txt(c, bn(r + 1), x + 20, yy + 35, { size: 26, col: '#888' }); txt(c, r ? ROWS[(r - 1) % 10] : 'পোস্ট আইডিয়া', x + 90, yy + 35, { size: 28, w: r ? 600 : 800 }); }
+  c.restore();
+}
+function sStep4(c, t) {
+  ground(c); brand(c); badge(c, 4, t, C(8));
+  headline(c, [['গুগল শিটে', 800, 96], ['কপি করুন', 800, 96, 0, '#0F9D58']], 260, 90, t, C(8) + 0.2, { stagger: 0.25 });
+  const k = eOut(seg(t, C(8) + 0.5, C(8) + 1.0)); c.save(); c.translate((1 - k) * 900, 0); const today = t > C(8) + 3.2 ? 3 : -1; sheet(c, 90, 440, 900, today, t); c.restore();
+  if (t > C(8) + 3.2) chipS(c, '☀️ আজকের পোস্ট রেডি', W / 2, 1300, seg(t, C(8) + 3.2, C(8) + 3.6), { fill: YEL, col: INK, size: 52 });
+  sticker(c, ST.coffee, 780, 1560, 560, t, C(8) + 2.6, { from: 1 });
+}
+function sWarn(c, t) {
+  ground(c); brand(c);
+  const k = eBack(seg(t, C(9), C(9) + 0.4)); c.save(); c.translate(W / 2, 330); c.scale(k, k); emoji(c, '⚠️', 0, 0, 200); c.restore();
+  headline(c, [['AI-এর লেখা', 600, 72, 0, GREY], ['হুবহু পোস্ট', 800, 120, 0, RED], ['করবেন না', 800, 120, 0, RED], ['নিজের ভাষায় বদলে নিন ✍️', 700, 56, 0, GREEN]], 80, 500, t, C(9) + 0.3, { stagger: 0.35 });
+  sticker(c, ST.stressed, 760, 1480, 600, t, C(9) + 0.8, { from: 1, rot: -0.02 });
+}
+function sCourse(c, t) {
+  ground(c); brand(c);
+  headline(c, [['এরকম আরও শিখতে', 600, 64, 0, GREY], ['AI Power User', 800, 100], ['কোর্স', 800, 100]], 80, 160, t, C(10) + 0.1, { stagger: 0.3 });
+  sticker(c, ST.student, 560, 1120, 640, t, C(10) + 0.6, { from: 1, rot: 0.03, card: true });
+  const k = seg(t, C(10) + 2.4, C(10) + 2.8); if (k > 0) { c.save(); c.translate(820, 820); c.rotate(-0.18); c.scale(eBack(k), eBack(k)); c.beginPath(); for (let i = 0; i < 28; i++) { const r = i % 2 ? 150 : 185; c.lineTo(Math.cos(i * Math.PI / 14) * r, Math.sin(i * Math.PI / 14) * r); } c.closePath(); c.fillStyle = RED; c.fill(); txt(c, 'প্রথম ৩ ক্লাস', 0, -24, { size: 40, col: '#FFFFFF', align: 'center' }); txt(c, 'ফ্রি!', 0, 40, { size: 76, col: YEL, align: 'center' }); c.restore(); }
+  chipS(c, '👉 লিংক বায়োতে', W / 2, 1560, seg(t, C(10) + 3.4, C(10) + 3.8), { size: 52 });
+}
+function sSave(c, t) {
+  ground(c); brand(c);
+  const k = eBack(seg(t, C(11), C(11) + 0.4)), fill = seg(t, C(11) + 0.8, C(11) + 1.3);
+  c.save(); c.translate(W / 2, 780); c.scale(k, k); c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = 16; c.beginPath(); c.moveTo(-150, -220); c.lineTo(150, -220); c.lineTo(150, 230); c.lineTo(0, 110); c.lineTo(-150, 230); c.closePath(); c.fill(); c.stroke(); c.save(); c.clip(); c.fillStyle = INK; c.fillRect(-150, 230 - 450 * fill, 300, 450); c.restore(); c.restore();
+  headline(c, [['সেভ করে রাখুন', 800, 100], ['পরে কাজে লাগবে 🔖', 600, 64, 0, GREY]], 120, 1180, t, C(11) + 0.3, { stagger: 0.3 });
+}
+function sEnd(c, t) {
+  ground(c);
+  const t0 = C(12); const k = eOut(seg(t, t0, t0 + 0.6));
+  // a phone with the portfolio scrolling; the URL types in
+  c.save(); c.translate(W / 2, 900 + (1 - k) * 1200); c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 50; c.shadowOffsetY = 26; rr(c, -260, -520, 520, 1040, 60, INK); c.shadowColor = 'transparent'; rr(c, -238, -498, 476, 996, 44, PAPER);
+  c.save(); c.beginPath(); c.roundRect(-238, -498, 476, 996, 44); c.clip();
+  rr(c, -218, -470, 436, 64, 32, '#F1F3F4'); txt(c, '🔒 ' + typed('rubelpublic.github.io', t, t0 + 0.8, 14), -196, -438, { size: 26, w: 600, col: '#333' });
+  const sc = eIO(seg(t, t0 + 2.4, t0 + 6)) * 260; c.translate(0, -sc);
+  rr(c, -218, -380, 436, 300, 24, INK); txt(c, 'Rapar Rubel', 0, -270, { size: 52, col: '#FFFFFF', align: 'center' }); txt(c, 'AI · ভিডিও · কোর্স', 0, -200, { size: 30, col: YEL, align: 'center', w: 700 });
+  [['🎓 কোর্স', ACC], ['🛠 প্রজেক্ট', GREEN], ['🎬 সব কাজ', RED]].forEach(([s, col], i) => { const y = -20 + i * 150; rr(c, -200, y, 400, 110, 24, col); txt(c, s, 0, y + 56, { size: 44, col: '#FFFFFF', align: 'center' }); });
+  for (let i = 0; i < 4; i++) rr(c, -200, 460 + i * 200, 400, 170, 20, '#EEF1F5');
+  c.restore(); c.restore();
+  txt(c, 'লিংক বায়োতে', W / 2, 1500, { size: 66, align: 'center', a: seg(t, t0 + 4.5, t0 + 5) });
+  emoji(c, '👇', W / 2, 1590 + Math.abs(Math.sin(t * 5)) * 24, 80, seg(t, t0 + 4.5, t0 + 5));
+  const lg = eBack(seg(t, t0 + 0.2, t0 + 0.6)); c.save(); c.translate(W / 2, 200); c.scale(lg, lg); rr(c, -120, -60, 240, 120, 60, INK); txt(c, 'rr', 0, 4, { size: 72, col: YEL, align: 'center' }); c.restore();
+}
+
+// ---------------------------------------------------------------- captions (clean white pill, like a reel caption)
+const KEY = ['দশ', 'মিনিটে।', 'রুবেল', 'ধাপ', 'এক:', 'দুই:', 'তিন', 'চার:', 'ত্রিশটা', 'বিশ্বাস', 'হুবহু', 'ফ্রি।', 'সেভ', 'পোর্টফোলিও'];
+function caption(c, t) {
+  const cue = CUES.find((q) => t >= q.t0 && t < q.t1 + 0.1); if (!cue) return;
+  const k = seg(t, cue.t0, cue.t0 + 0.15); c.save(); c.font = FONT(700, 44); const words = cue.text.split(' '), sp = c.measureText(' ').width;
+  const lines = []; let cur = [], ws = 0; for (const w of words) { const ww = c.measureText(w).width; if (cur.length && ws + sp + ww > 900) { lines.push(cur); cur = []; ws = 0; } cur.push([w, ww]); ws += (cur.length > 1 ? sp : 0) + ww; } if (cur.length) lines.push(cur);
+  const lh = 58, bh = lines.length * lh + 30, by = 1800 - bh; c.globalAlpha = k;
+  const bw = Math.max(...lines.map((ln) => ln.reduce((q, [, ww]) => q + ww, 0) + sp * (ln.length - 1))) + 60;
+  rr(c, W / 2 - bw / 2, by, bw, bh, 26, 'rgba(17,17,17,0.85)');
+  lines.forEach((ln, li) => { const tw = ln.reduce((q, [, ww]) => q + ww, 0) + sp * (ln.length - 1); let x = W / 2 - tw / 2; for (const [w, ww] of ln) { txt(c, w, x, by + 15 + lh / 2 + li * lh, { size: 44, w: 700, col: KEY.some((q) => w.replace(/[,!?'"।—]/g, '') === q.replace(/[,!?'"।:—]/g, '') || w === q) ? YEL : '#FFFFFF' }); x += ww + sp; } });
+  c.restore();
+}
+// ---------------------------------------------------------------- the film
+const SCENES = [[1, sHook], [2, sIntro], [3, sStep1], [4, sStep2], [5, sResult], [6, sStep3], [7, sWhy], [8, sStep4], [9, sWarn], [10, sCourse], [11, sSave], [12, sEnd]];
+const BUF = document.createElement('canvas'); BUF.width = W; BUF.height = H; const BX = BUF.getContext('2d');
+window.renderAt = (t) => {
+  let k = 0; for (let i = 0; i < SCENES.length; i++) if (t >= (i === 0 ? 0 : C(SCENES[i][0]) - 0.15)) k = i;
+  BX.save(); BX.clearRect(0, 0, W, H); SCENES[k][1](BX, t); BX.restore();
+  X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  // slide transition like the reference: the new scene pushes in from the right
+  const st = k === 0 ? -9 : C(SCENES[k][0]) - 0.15, w = t - st;
+  if (w >= 0 && w < 0.3 && k > 0) { const p = eIO(w / 0.3); BX.save(); X.drawImage(BUF, (1 - p) * W * 0.25, 0); BX.restore(); } else X.drawImage(BUF, 0, 0);
+  caption(X, t);
+  if (t < 0.15) { X.fillStyle = `rgba(0,0,0,${1 - t / 0.15})`; X.fillRect(0, 0, W, H); }
+  if (t > DUR - 0.4) { X.fillStyle = `rgba(0,0,0,${seg(t, DUR - 0.4, DUR)})`; X.fillRect(0, 0, W, H); }
+};
+window.__ready = true;
+</script></body></html>
