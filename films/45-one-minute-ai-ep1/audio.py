@@ -175,7 +175,7 @@ def typing(d, rate=0.07):
     while t < d: add(out, tick(), t, 0.10 + 0.08 * ((i * 37) % 10) / 10); t += rate * (0.7 + 0.6 * ((i * 53) % 10) / 10); i += 1
     return out
 for cc in (3, 4, 6, 8): add(fx, ting(), C(cc), 0.6); add(fx, whoosh(0.4), C(cc) - 0.1, 0.4)
-add(fx, typing(7.0), C(3) + 1.6, 0.6); add(fx, typing(E(4) - C(4) - 3.0), C(4) + 1.0, 0.6); add(fx, typing(4.5), C(6) + 3.9, 0.6)
+add(fx, typing(5.0), C(3) + 1.2, 0.6); add(fx, typing(E(4) - C(4) - 3.0), C(4) + 1.0, 0.6); add(fx, typing(4.5), C(6) + 3.9, 0.6)
 for i in range(3): add(fx, popf(1.1), C(3) + 2.4 + i * 0.9, 0.4)
 add(fx, whoosh(1.6), C(5) + 1.2, 0.6); add(fx, ting(), C(5) + 2.2, 0.5)
 for i in range(3): add(fx, popf(1.0 + i * 0.1), C(6) + 4.6 + i * 0.8, 0.5)
