@@ -403,3 +403,7 @@ main, .deck > *, .panels > *, .panel, .guide, .showcase, .action { min-width: 0;
   .quickbar .qb-action svg { fill: currentColor; stroke: none; }
   body.has-audio .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
+
+.boot-fail:not([hidden]) { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 70; max-width: 520px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #142008; color: #fffbea; border: 1px solid #ff671a; border-radius: 14px; padding: 14px 16px; }
+.boot-fail p { margin: 0; line-height: 1.5; }
+.boot-fail button { flex: none; background: #dab716; border: 0; color: #1c2410; font-weight: 700; }

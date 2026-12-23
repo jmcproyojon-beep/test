@@ -104,6 +104,10 @@ export: the same chain rendered offline → loudness normalise + true-peak limit
 | `vendor/lame/` | `lamejs` 1.2.1 (LGPL) |
 | `tests/` | Unit tests (Node) and a browser test (Playwright) |
 
+## Deploy
+
+The site is plain static files, built by `deploy/build.sh <commit sha>`. On Vercel, the build command downloads that commit and runs the script, and `public/` is served as is.
+
 ## Tests
 
 ```bash

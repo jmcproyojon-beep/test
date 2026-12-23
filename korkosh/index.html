@@ -282,7 +282,18 @@
     <button id="iosTipClose" aria-label="Close">✕</button>
   </div>
   <div class="drop" id="drop" hidden><div>Drop to open</div></div>
-  <script type="module" src="js/app.js"></script>
+  <script>
+    // If a script is refused or the connection drops, try again twice, then say so instead of leaving dead buttons.
+    window.korkoshFailed = function () {
+      var n = 9;
+      try { n = +sessionStorage.getItem('korkosh.retry') || 0; sessionStorage.setItem('korkosh.retry', n + 1); } catch (e) {}
+      if (n < 2) { setTimeout(function () { location.reload(); }, 1200 * (n + 1)); return; }
+      try { sessionStorage.removeItem('korkosh.retry'); } catch (e) {}
+      document.getElementById('bootFail').hidden = false;
+    };
+  </script>
+  <div class="boot-fail" id="bootFail" role="alert" hidden><p><b>কর্কশ পুরোপুরি লোড হয়নি।</b><br>ইন্টারনেট দেখে আবার চেষ্টা করুন।</p><button onclick="location.reload()">আবার লোড করুন</button></div>
+  <script type="module" src="js/app.js" onerror="korkoshFailed()"></script>
   <script>
     document.getElementById('ytPlay').addEventListener('click', function () {
       var f = document.createElement('iframe');

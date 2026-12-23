@@ -952,3 +952,4 @@ const init = () => {
 };
 
 init();
+try { sessionStorage.removeItem('korkosh.retry'); } catch { /* private window */ }
