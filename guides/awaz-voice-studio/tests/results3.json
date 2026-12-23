@@ -1,0 +1,64 @@
+[
+ {
+  "name": "09c Phone Call: lows and highs cut vs Natural",
+  "ok": true,
+  "detail": {
+   "switches": [
+    "Voice EQ on/off=true",
+    "Low cut on/off=true",
+    "EQ on/off=true",
+    "Low cut on/off=true",
+    "EQ on/off=null"
+   ],
+   "status": "Ready · 0:11.7 · 48 kHz · mono · 7 clicks removed · Loudness -18.5 → -14.2 LUFS",
+   "list": "NoiseAI · 85%ClicksremovedRoom toneoffVoice EQnaturalReverboffDelay / EchooffCharacteroffChoiroffWidthoffPitchoffAuto-tuneoffLoudness-14 LUFSFormatWAV · 24-bit · 48 kHz · monoPeak limit-1 dB true peak",
+   "highs5k": [
+    -34.78757,
+    -34.806736
+   ],
+   "lows250": [
+    -15.046708,
+    -21.868579
+   ]
+  }
+ },
+ {
+  "name": "12b Width + Choir with Stereo export gives a real stereo image",
+  "ok": true,
+  "detail": {
+   "codec": "pcm_s24le",
+   "sr": 48000,
+   "ch": 2,
+   "bits": 24,
+   "kbps": 2304,
+   "dur": 11.66,
+   "lufs": -13.9,
+   "truePeak": -1.2,
+   "sideRMS_dB": -21.418629,
+   "list": "NOISE | AI · 85% | CLICKS | removed | ROOM TONE | off | VOICE EQ | natural | REVERB | off | DELAY / ECHO | off | CHARACTER | off | CHOIR | 4 voices · 50% · mod 50% | WIDTH | 60% | PITCH | off | AUTO-TUNE | off | LOUDNESS | -14 LUFS | FORMAT | WAV · 24-bit · 48 kHz · stereo | PEAK LIMIT | -1 dB true peak"
+  }
+ },
+ {
+  "name": "21b Basic / FX / Advanced show different panels",
+  "ok": false,
+  "detail": {
+   "Basic": [
+    "panel unit player",
+    "exportPanel"
+   ],
+   "FX": [
+    "panel unit player",
+    "exportPanel"
+   ],
+   "Advanced": [
+    "panel unit player",
+    "exportPanel"
+   ]
+  }
+ },
+ {
+  "name": "99 page errors",
+  "ok": true,
+  "detail": []
+ }
+]
