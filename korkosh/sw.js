@@ -3,10 +3,10 @@
 // deploy/build.sh replaces 'dev' with the commit, so each release has its own cache.
 const BUILD = 'dev';
 const CACHE = `korkosh-${BUILD}`;
-// Needed to start. Installed all together, so a phone never holds half a version.
-const CORE = ['/', '/css/korkosh.css', '/js/app.js', '/js/engine.js', '/js/dsp.js', '/js/analyse.js', '/js/worker.js', '/js/mp3worker.js', '/icon.svg', '/icons/icon-192.png', '/manifest.json'];
-// Bigger files for noise removal, MP3 and the sample: saved too, but not required.
-const EXTRA = ['/vendor/rnnoise/rnnoise.js', '/vendor/lame/lame.min.js', '/sample/korkosh-sample.mp3'];
+// Needed to start: a release has its scripts and styles inside the page (deploy/bundle.mjs).
+const CORE = ['/'];
+// Saved too when they arrive, but not required.
+const EXTRA = ['/icon.svg', '/icons/icon-192.png', '/manifest.json', '/vendor/rnnoise/rnnoise.js', '/vendor/lame/lame.min.js', '/sample/korkosh-sample.mp3'];
 const fresh = (u) => new Request(u, { cache: 'no-cache' });
 
 self.addEventListener('install', (e) => {

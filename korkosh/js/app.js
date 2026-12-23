@@ -67,12 +67,13 @@ const startWorkers = () => {
   workers = Array.from({ length: POOL }, () => {
     const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     w.onmessage = onWorkerMessage;
-    w.onerror = (e) => { for (const [, p] of pending) p.reject(new Error(e.message || 'Worker failed')); pending.clear(); };
+    w.onerror = (e) => { w.failed = e.message || 'the audio worker could not load; reload the page'; for (const [, p] of pending) p.reject(new Error(w.failed)); pending.clear(); };
     return w;
   });
 };
 let mp3Worker = null;
 const call = (w, msg, transfer = [], progress) => new Promise((resolve, reject) => {
+  if (w.failed) { reject(new Error(w.failed)); return; } // a dead worker never answers
   const id = ++msgId;
   pending.set(id, { resolve, reject, progress });
   w.postMessage({ ...msg, id }, transfer);
