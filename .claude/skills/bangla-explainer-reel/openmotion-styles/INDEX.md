@@ -1,0 +1,108 @@
+# OpenMotion style recipes (Apache-2.0, from nexu-io/openmotion library/skills)
+
+Creative-direction recipes (look, motion timings, avoid, review). Read one before building a reel in that style; implement it in our HyperFrames reel.py pipeline. Ignore their `openmotion_*` MCP tool calls when working locally.
+
+- `ad-script.md` — Write a short product video script that plays like content rather than an ad: one angle, a concrete hook, the problem, on-screen proof, a payoff and one call to action, e
+- `adaptive-layout.md` — Make a product promo where one set of selling points re-flows between desktop, tablet and phone layouts on a dark grid, after a stretched-type opener. Use for design syst
+- `ai-assistant-tour.md` — Make an AI assistant feature tour: orb intro, a prompt that types a real request, a tilted answer card that streams in, and quick result actions. Use for chatbot, copilot
+- `archive-collage.md` — Make a retro biography explainer from paper-puppet cutouts, archive photos, op-art backdrops, big condensed numbers and taped notes on blueprint paper. Use for a person's
+- `article-illustrations.md` — Turn the key ideas of an article into hand-drawn line-illustration cards with a small mascot and handwritten captions. Use for blog posts, newsletters and method write-up
+- `aurora-gradient.md` — Make a SaaS hero film on a dark ground with slow, glowing aurora blobs, a short headline and a product dashboard that tilts into view. Use for app and dashboard launches 
+- `before-after.md` — Make a before-and-after product video: show the problem, the product being used, then the visible result with a split wipe and clear labels. Use for cleaning, beauty, hai
+- `bilingual-captions.md` — Add two-line bilingual captions to a talking video: the spoken line on top, its translation underneath, timed and styled as one readable pair. Use for interviews, tutoria
+- `bold-type-poster.md` — Make a promotion poster built on one oversized word or number with the product overlapping it, plus a matching 3–6 second animated version. Use for launches, offers and b
+- `brandkit.md` — Prepare a reusable Brandkit and motion-design brief from user-supplied brand facts, assets and references. Use when organizing brand context for a video, not for renderin
+- `bubble-field.md` — Make a playful brand promo on a full field of bobbing gradient bubbles that clear for heavy serif headlines, with one hero bubble that rolls across the type and floods th
+- `caption-styling.md` — Restyle the word-timed captions on a talking video and let the user compare a few looks, such as clean sentence captions, bold pop words or a marker box on key words. Use
+- `card-carousel.md` — Slide a row of bright benefit cards sideways like a carousel, each card one colour, one icon or object and two or three words. Use for product promos that list features, 
+- `cards-and-text.md` — Make a two-colour product promo that alternates bold short lines with stacks of duotone photo cards: cards fan in, gather, frame a big number, then line up under the clos
+- `chalk-blueprint.md` — Sketch the product in thin chalk-white lines on a dark blue grid, then light the key parts in cyan and resolve to the logo. Use for developer tools, APIs and technical pr
+- `cinematic-logo.md` — Reveal a logo like a film studio ident: dark set, warm light rays, drifting dust, a metallic mark drawn in light and a slow camera pull. Use for channel intros, brand ope
+- `clay-explainer.md` — Tell a simple science or story idea with plasticine characters, soft studio light and stop-motion timing. Use for kids' lessons, science basics and friendly brand stories
+- `color-pop-poster.md` — Animate a colour-pop promo poster: two high-contrast saturated colours, a huge headline that slams in, the product in the centre and callout arrows. Use for sales, drinks
+- `content-cover.md` — Read a video or article, pull its strongest line, and lay out a set of cover options in bold and safe styles, then pick and finish one. Use for video thumbnails, social c
+- `coral-title-cards.md` — Make an app launch video that alternates full-screen coral title cards with phone mockups of the real app. Use for mobile app launches and app store videos.
+- `corner-frames.md` — Make a clean tech promo where four corner brackets glide from target to target: headline, product card, key number, logo. Use for developer tools, analytics and other tec
+- `dark-premium-poster.md` — Animate a dark premium product poster: near-black stage, one spotlight, slow reveal of the product with a light sweep and refined condensed type. Use for perfume, drinks,
+- `design-remix.md` — Adapt one of six bundled motion compositions using its MOTION_DESIGN.md, preserving timing and movement while replacing the user's copy. Use for these source-backed examp
+- `design-styles.md` — Apply a named design style to a short video: pick one of 21 style cards (Bauhaus, Swiss, Constructivism, Memphis, Pop Art, Risograph, Neo-Brutalism, Art Deco, Liquid Glas
+- `doc-promo.md` — Tell a short documentary-style brand story: one real person, a specific moment, honest subtitles, a cut to the product doing its job, and a quiet end card. Use for app an
+- `echo-stack-type.md` — Stack one word many times in solid and outline rows that echo, offset and collapse to a beat, then resolve to a calm logo end card. Use for punchy product promos, manifes
+- `edit-to-script.md` — Assemble a rough cut from the creator's takes by following their target script line by line, then play it back for review. Use when someone has a script and a folder of r
+- `editorial-explainer.md` — Package a presenter video as a calm news explainer: lined-notebook agenda pages, grey-paper data charts with serif figures and one yellow accent. Use for current affairs,
+- `editorial-poster.md` — Make a calm magazine-style poster with generous white space, one object, a large serif word and small grid type, then animate it as a short series. Use for product drops,
+- `editorial-webinar.md` — Build calm paper-textured course slides with typewriter type, staged timelines, comparisons and checklists, plus a round presenter bubble. Use for lessons, webinars and f
+- `electric-impact-type.md` — Add electric big-number graphics to a presenter video: deep navy backdrop, giant condensed figures that glow white then red, growth bars and one punchline card. Use for s
+- `felt-stop-motion.md` — Make warm handmade felt scenes with stitched edges, cosy props and stop-motion wobble. Use for gentle brand spots, seasonal greetings and small product stories.
+- `flat-beat.md` — Make a punchy product promo that hard-cuts full-screen solid colours on the music beat, one rounded word or simple shape per cut, ending on a big wordmark. Use for consum
+- `flat-card-explainer.md` — Make a SaaS explainer from flat UI cards: scattered windows show the problem, a cursor tidies them, a simple board shows the product working. Use for workflow, task and c
+- `flat-lay-product.md` — Turn product shots into an overhead flat-lay animation where each item drops onto a coloured surface in rhythm, then the label and price settle. Use for product ranges, k
+- `folder-pop.md` — Make a product promo where feature icons burst out of a folder and settle in a ring around the logo. Use for SaaS and all-in-one app launches with 4–8 named features.
+- `footage-to-handpainted.md` — Turn real footage into a hand-painted look: live clips open into flat, brush-edged painted versions of the same shot, framed by a bold-caps and italic-serif title pair. U
+- `giant-flip-type.md` — Fill the frame edge to edge with giant caps and huge numbers that flip like a split-flap board from one statement to the next. Use for bold product promos, launch stats a
+- `glitch-logo-sting.md` — Make a 2–4 second glitch logo reveal with RGB split and slice displacement built from editable CSS/SVG layers. Use for openings and end cards of tech, music, gaming and f
+- `growth-teardown.md` — Reverse-engineer how a company grew and turn it into a sourced growth-map video. Use when someone names a company (a competitor, a breakout startup, their own product) an
+- `hand-drawn-explainer.md` — Make a narrated explainer in black-and-white line-art cartoon scenes with simple characters, push-ins to the detail that matters and handwritten notes. Use for everyday s
+- `hidden-feature-demo.md` — Make a hidden-feature product demo: a hook asks if viewers knew this trick, a close-up shows the exact press or move, and a callout names the result. Use for appliances, 
+- `highlighter-notes.md` — Add calm highlighter-note graphics to a presenter video: off-white paper cards, charcoal text and one yellow highlighter stroke on the key line. Use for study tips, book 
+- `in-hand-product.md` — Make a close-up in-hand product clip: one hand presents the item against a clean colour backdrop, it turns gently and short benefit tags pop beside it. Use for skincare, 
+- `ink-ribbon.md` — Make a promo where one glossy ribbon sweeps through the frame and ties together outlined type, icon steps and the product name. Use for fintech, payments and workflow pro
+- `isometric-card-flight.md` — Fly real product screenshots as tilted isometric cards through a shallow 3D space, with bold copy on bright colour cards, settling flat on the key screen. Use for softwar
+- `juicy-splash-poster.md` — Create a juicy splash product poster: liquid bursts around a drink or food pack, fruit pieces fly out, drops freeze mid-air and the flavour name lands. Use for drinks, ju
+- `light-shadow-product.md` — Stage a product in warm directional light: window-blind and leaf shadows travel across a plinth, the cast shadow answers the light, and the camera slowly pushes in. Use f
+- `liquid-blob.md` — Make a soft product promo where one rounded colour blob splits, stretches, floods the screen and melts into the next scene and finally the app icon. Use for calm consumer
+- `liquid-glass-logo.md` — Make a 4 second logo reveal where a glossy glass app icon ripples into focus, then slides aside for the wordmark. Use for app openers, end cards and launch teasers.
+- `liquid-logo.md` — Make a logo reveal where glossy liquid drops flow in, merge and settle into the logo mark. Use for drinks, beauty, wellness and any brand with a fluid, friendly feel.
+- `livestream-clips.md` — Cut a recorded livestream sale into short product clips: one product per clip, a real hook first, then proof, the offer and one call to action. Use for live shopping repl
+- `magnet-particles.md` — Make a minimal brand reveal where a loose cloud of dots is pulled into a line of text, scattered into an orbit, then pulled again into the logo. Use for product intros, c
+- `manifesto-pop.md` — Make a manifesto-style promo: blurred pop-art dots on warm paper, then heavy stacked words building toward the product reveal. Use for brand launches and problem-to-solut
+- `monochrome-magazine.md` — Package a presenter video as a black-and-white magazine spread: alternating black and warm-white pages, giant keywords that frame the speaker, thin page furniture and an 
+- `motion-graphic-placement.md` — Plan where motion graphics go in a talking video: tie each graphic to a line that earns it, such as a number, a list or a quote, match the graphic type to that line and k
+- `multi-clips-to-reels.md` — Turn a folder of short clips into one vertical reel: review every clip, skip the weak ones, order the keepers and cut them on the beat with a short title. Use for trips, 
+- `multicam-edit.md` — Sync a multi-camera recording and cut a speaker-follow draft: show whoever is talking, go wide for crosstalk and keep reaction shots short. Use for podcasts, interviews a
+- `mystery-box-reveal.md` — Build a playful product reveal around a choice of mystery boxes: pick one, shake, pop the lid and lift the product out with its name and price. Use for launches, drops, g
+- `neon-outline-type.md` — Make a dark kinetic-type promo where outlined words glow, fill letter by letter and sit inside nested light frames. Use for hardware, gaming, audio and performance claims
+- `nova-intro.md` — Make a cinematic opener on a dark nebula sky: stars spiral in and form a glowing ring, the product name resolves inside it, a mint ripple carries the hook, and the ring r
+- `one-bit-dither.md` — Make a two-colour product promo where pixel-grid dither patterns assemble into shapes, product UI and headline cards. Use for developer tools, infrastructure and SaaS lau
+- `orange-unfiltered.md` — Stamp grainy orange keywords straight onto a presenter video: heavy uppercase words typed in letter by letter around the face, with no boxes or panels. Use for fitness ti
+- `paper-collage-explainer.md` — Make a narrated explainer or story ad from large paper-cutout collage scenes assembled on the narration beats. Use for video essays and explainers with no presenter on ca
+- `paper-diorama.md` — Turn a history or process story into layered cut-paper diorama scenes with a slow camera push between paper planes. Use for history lessons, how-it-was-made stories and c
+- `paper-map-journey.md` — Make a paper-cut map video: a red route drawn between stops with pop-up landmarks and one fact per stop. Use for travel itineraries, destination introductions and expansi
+- `paper-stop-motion.md` — Explain how something works with flat cut-paper pieces, sticky notes and red marker notes, moved frame by frame. Use for science, engineering and how-it-works explainers.
+- `pastel-flat-2d.md` — Make a narrated explainer in soft pastel flat 2D scenes: rounded shapes, gentle light changes, small character actions and short uppercase caption chips. Use for product 
+- `pixel-art-explainer.md` — Explain a topic as a retro pixel-art game scene with a character, a dialogue box and a facts counter. Use for gaming, retro and science topics aimed at a young or playful
+- `pop-style.md` — Cut a loud pop-art promo: flat primary colour blocks, Ben-Day dots, thick black outlines, speech bubbles, starbursts and a cut every second. Use for app launches, offers 
+- `premium-halo.md` — Make a high-end product promo on deep blue: a comet draws a glowing halo around the headline, the halo tilts into a light floor, the product rises into it and frosted gla
+- `presenter-story.md` — Adapt presenter-led videos using reusable motion design recipes for listicles, workflow demonstrations and product walkthroughs. Use with the creator's own footage and me
+- `push-in-type.md` — Make a product promo where the camera keeps pushing forward through layers of big words until it lands on the logo. Use for app and SaaS launch teasers, feature one-liner
+- `quantum-particles.md` — Make a tech promo where thousands of fine particles drift, gather into shapes, swirl and finally form the logo mark. Use for AI, data, cloud and developer-tool launches.
+- `red-pen-archive.md` — Add archive-paper graphics to a presenter video where one red pen circles, strikes and corrects claims with cited sources. Use for history, investigations and fact-checks
+- `relight-reveal.md` — Reveal a product in a dark scene with sweeping light beams and a final full relight, with short lines of type between passes. Use for premium hardware, security and night
+- `retro-flat-scene.md` — Make a two-tone flat illustration story on orange, with a character at a computer, big gesture close-ups and a burst reveal of the product. Use for AI tools and apps that
+- `retro-print-poster.md` — Build a two-ink risograph-style poster: cream paper, halftone shapes, condensed type, slight misregistration and grain, with each ink layer stamping in. Use for gigs, eve
+- `ring-mask-reveal.md` — Make a flat geometric promo where circles, pills and bars act as masks that open, overlap and carry words between scenes. Use for modular or design-led SaaS products that
+- `runway-rebel.md` — Pair bold white uppercase words with thin yellow serif numerals over a presenter video, plus an occasional full-screen yellow card. Use for creator advice, fashion talk a
+- `sale-carousel.md` — Turn 3 to 7 sale products into one carousel video: a title card, one card per product with its photo, the regular price struck through, the sale price and a discount badg
+- `sale-countdown.md` — Make a short sale countdown teaser: giant digits roll down to the true number of days or hours left, then the date, the offer teaser and a call to action. Use when someon
+- `sale-promo.md` — Turn one sale offer into a punchy 10 or 15 second promo video: the occasion, the discount, the old price struck through as the new price lands, the promo code with its re
+- `shortlist-shorts.md` — Cut one long podcast, interview, course or livestream into stand-alone vertical shorts by building a scored shortlist first, then finishing one short for approval before 
+- `shot-breakdown.md` — Break a reference video into a shot-by-shot board: one card per shot with a frame grab, timecode, shot size, lens, movement, why it cuts there and what it adds to the sto
+- `shutter-bands.md` — Make a bold typographic promo where horizontal colour bands slide across like a shutter to switch between scenes of big condensed words. Use for brand launches, service p
+- `smooth-wipes.md` — Make a punchy product promo where flat colour panels with rounded corners wipe across the frame between big type beats. Use for app launches, offers and short social prom
+- `spec-sheet.md` — Add a spec-table overlay to a presenter review: black dot-matrix table, condensed type and a red row for the spec being discussed, with values appearing as they are spoke
+- `splash-float-product.md` — Burst a product into a splash with its ingredients — fruit slices, ice, leaves, droplets — that fly out and then hang weightless in layered depth around it. Use for drink
+- `split-slot-type.md` — Cut words into slices that slide apart and reassemble, and spin a slot-machine column to swap one benefit word at a time. Use for product promos that rotate through featu
+- `step-by-step-tutorial.md` — Turn one product into a short how-to: one close-up per step, a big step number, a short caption and a progress bar. Use for accessories, kitchen tools, skincare and gadge
+- `sticker-bounce.md` — Make a playful promo where benefits arrive as die-cut stickers with white borders and offset shadows that bounce, stack and wobble. Use for creator tools, social apps and
+- `sticker-peel.md` — Peel each scene off like a sticker to reveal the next: a corner curls, the paper back shows, and the next frame sits underneath. Use for drops, announcements, playful pro
+- `storyboard-to-motion.md` — Turn an approved static storyboard into a multi-shot motion piece where every shot is its own editable composition that settles exactly on its storyboard frame. Use for p
+- `storybook-myth.md` — Tell a fable, myth or legend as painted picture-book scenes with a parchment text page and drifting light. Use for folk tales, bedtime stories and mythology explainers.
+- `surreal-3d-poster.md` — Build a surreal 3D product poster: the product stands in a soft sculptural world of tubes, arches or floating forms in one muted palette, with oversized thin type behind 
+- `talking-head-recreation.md` — Re-edit the creator's own talking-head footage with the cutting rhythm and packaging of a reference video they like: punch-ins, caption style, text cards, name tags and p
+- `time-freeze.md` — Freeze one dramatic moment while the camera keeps moving: splash drops, leaves and people hang in the air, the frame dollies around them, then time resumes. Use for sport
+- `translucent-glass.md` — Make a soft product promo on layered translucent gradient ribbons: a frosted glass card, short lines that swap one at a time and a thin line icon that changes with each l
+- `velocity-lines.md` — Make a fast promo where blue speed streaks, motion-blurred words and pulsing rings sell performance. Use for fitness, sports, delivery and any product whose main claim is
+- `website-launch.md` — Make a 15–30 second launch film from a product website, using its real logo, colours, copy and screenshots in one motion style (kinetic type, isometric card flight or cha
+- `whiteboard-doodle.md` — Make a narrated whiteboard-doodle explainer: simple line drawings drawn in sync with the voice and a camera that pans along one long board. Use for lessons and step-by-st
+- `whiteboard-marker.md` — Add hand-written whiteboard graphics to a presenter video: marker keywords in blue and coral, arrows that link ideas as they are said. Use for concept breakdowns and less
+- `wireframe-style.md` — Package a presenter video with letter-by-letter wide red keywords, small script lead-ins and quick cuts to hollow line-drawn wireframes of the objects being named. Use fo
