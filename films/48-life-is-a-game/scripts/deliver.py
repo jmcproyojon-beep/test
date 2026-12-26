@@ -1,5 +1,5 @@
 # Character_Sprite_Sheet.png + the 13-page storyboard (HTML, printed to PDF by scripts/pdf.mjs)
-import json, base64, html
+import json, base64, html, os
 from PIL import Image, ImageDraw
 
 sp = json.load(open('src/data/sprites.json')); cw, ch = sp['cell']; K = 104; OX = (cw - K) // 2; W = 24 * K + 110
@@ -48,7 +48,7 @@ o = '<!doctype html><meta charset=utf-8><style>' + CSS.replace('@@J@@', b('asset
 for s, (a, h, x) in zip(TL, I):
     t0, t1 = s['t0'], s['t1']; o += f"<section><h1>{html.escape(s['name'])}</h1><div class=t>{t0:.2f} – {t1:.2f} s</div><div class=g>"
     for q in (.12, .27, .43, .59, .74, .88):
-        n = round((t0 + (t1 - t0) * q) * 30); o += f"<div><img src='data:image/png;base64,{b('output/frames2/%05d.png' % n)}'><i>{n / 30:.2f} s</i></div>"
+        n = round((t0 + (t1 - t0) * q) * 30); o += f"<div><img src='data:image/png;base64,{b(f'output/{os.environ.get("FR", "frames")}/{n:05d}.png')}'><i>{n / 30:.2f} s</i></div>"
     ly = ' / '.join(l['text'] for l in LY if t0 - .2 <= l['t0'] < t1 - .2)
     o += f"</div><div class=k><div><b>ACTION</b>{html.escape(a)}</div><div><b>ON-SCREEN TEXT</b>{html.escape(h)}<b>TRANSITION OUT</b>{html.escape(x)}</div><div><b>LYRICS</b><span class=l>{ly}</span></div></div></section>"
 open('output/storyboard.html', 'w').write(o)
