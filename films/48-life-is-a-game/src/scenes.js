@@ -19,7 +19,7 @@ export function title(lines, x, y, size, t, t0, { col = C.yellow, out = C.dark, 
 const pop = (s, x, y, t, t0, t1, o = {}) => { if (t < t0 || t > t1) return; const u = t - t0, dy = u < .12 ? -6 + u * 50 : 0; txt(s, x, y + R(dy) - (o.rise ? (t - t0) * o.rise : 0), o.size || 16, o.col || C.yellow, { out: C.dark, ow: 2, w: 700, ...o }); };
 
 // ===== the select screen, shared by the opening and the ending =====
-function select(t, { mode }) {
+export function select(t, { mode }) {
   bg('01', t, R(Math.sin(t * .4) * 10)); ripple(t, 0, 160, W, 21);
   // dithered night panel on the right, a moving checker inside
   for (let y = 0; y < H; y++) { const x0 = 214 + R(-y * .3); for (let q = 0; q < 26; q += 2) if ((q / 2 + y) % 2) rect(x0 - 26 + q, y, 1 + F(q / 13), 1, C.navy); rect(x0, y, W, 1, C.navy); } const o = F(t * 14) % 48; E.c.save(); E.c.beginPath(); E.c.moveTo(214, 0); E.c.lineTo(133, H); E.c.lineTo(W, H); E.c.lineTo(W, 0); E.c.clip(); for (let y = -2; y < 13; y++) for (let x = 4; x < 22; x++) if ((x + y) & 1) rect(x * 24 + o - 24, y * 24 + o - 24, 24, 24, '#221f45'); E.c.restore();
