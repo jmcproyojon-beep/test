@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:J15;src:url(assets/fonts/jersey15_latin.woff2)}@font-face{font-family:PS;src:url(assets/fonts/ps2p_latin.woff2)}@font-face{font-family:Baloo;font-weight:800;src:url(assets/fonts/baloo_bengali.woff2)}@font-face{font-family:BalooL;font-weight:800;src:url(assets/fonts/baloo_latin.woff2)}</style>
+<canvas id="c" width="320" height="180"></canvas><script type="module">
+// 320×180 native grid, exported ×4 = 1280×720
+import * as E from './src/engine.js'; import { title } from './src/scenes.js'; await E.load(); const { C, F, rect, big, disc } = E;
+window.renderAt = () => {
+  for (let y = 0; y < 180; y += 2) for (let x = 0; x < 320; x += 2) { const an = Math.atan2(y - 96, x - 84) / 6.283 * 22 + .3, d = Math.hypot(y - 96, x - 84), k = ((F(an) % 2) + 2) % 2; rect(x, y, 2, 2, k ? (d < 78 ? C.purple3 : C.purple) : (d < 78 ? C.purple : C.purple2)); }
+  disc(84, 178, 82, C.dark); disc(84, 178, 79, C.teal); disc(84, 182, 74, C.teal2);
+  for (let i = 0; i < 46; i++) rect(E.rnd(i, 1) * 320, E.rnd(i, 2) * 180, 3, i % 2 ? 2 : 4, [C.yellow, C.teal, C.coral, C.cream][i % 4]);
+  big('big_vic', 72, 180, { d: 5 }); E.c.drawImage(E.img('logo'), 122, 0); title(['হইলে হইব,', 'না হইলে নাই'], 226, 116, 36, 9, 0);
+};
+window.DEMO = {}; window.__ready = true;</script>

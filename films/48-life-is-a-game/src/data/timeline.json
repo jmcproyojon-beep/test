@@ -1,0 +1,67 @@
+[
+ {
+  "name": "01 Press Start",
+  "t0": 0,
+  "t1": 13.3
+ },
+ {
+  "name": "02 Unlimited Ideas",
+  "t0": 13.3,
+  "t1": 20.3
+ },
+ {
+  "name": "03 Tea Stall World Champion",
+  "t0": 20.3,
+  "t1": 23.35
+ },
+ {
+  "name": "04 Grocery Mission",
+  "t0": 23.35,
+  "t1": 27.4
+ },
+ {
+  "name": "05 Unwanted Advice Attack",
+  "t0": 27.4,
+  "t1": 33.85
+ },
+ {
+  "name": "06 Carefree Bonus Level",
+  "t0": 33.85,
+  "t1": 45.7
+ },
+ {
+  "name": "07 Calculation Overload",
+  "t0": 45.7,
+  "t1": 58.9
+ },
+ {
+  "name": "08 Social Media Madness",
+  "t0": 58.9,
+  "t1": 66.2
+ },
+ {
+  "name": "09 Comment Factory",
+  "t0": 66.2,
+  "t1": 69.7
+ },
+ {
+  "name": "10 Build Your Own World",
+  "t0": 69.7,
+  "t1": 76.25
+ },
+ {
+  "name": "11 Fail, Smile, Retry",
+  "t0": 76.25,
+  "t1": 84.9
+ },
+ {
+  "name": "12 Freedom Mode Unlocked",
+  "t0": 84.9,
+  "t1": 110.8
+ },
+ {
+  "name": "13 Play Again",
+  "t0": 110.8,
+  "t1": 122.4
+ }
+]

@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Life Is A Game</title>
+<style>@font-face{font-family:J15;src:url(assets/fonts/jersey15_latin.woff2)}@font-face{font-family:PS;src:url(assets/fonts/ps2p_latin.woff2)}@font-face{font-family:Baloo;font-weight:800;src:url(assets/fonts/baloo_bengali.woff2)}@font-face{font-family:BalooL;font-weight:800;src:url(assets/fonts/baloo_latin.woff2)}
+body{margin:0;background:#18182F;display:grid;place-items:center;height:100vh;color:#FFF0D5;font:14px sans-serif}canvas{image-rendering:pixelated;width:min(96vw,160vh)}</style>
+<canvas id="c" width="270" height="480" style="width:auto;height:96vh"></canvas><audio id="a" src="assets/audio/hoile_hoib.mp3" controls></audio>
+<canvas id="g" width="480" height="270" hidden></canvas>
+<script type="module">
+import { load } from './src/engine.js'; import { promo, DUR } from './src/promo.js';
+await load(); window.renderAt = (t) => promo(t); window.DEMO = { fps: 30, duration: DUR }; window.__ready = true; promo(1);
+const a = document.getElementById('a'); (function loop() { if (!a.paused) promo(Math.max(0, a.currentTime - 85.1)); requestAnimationFrame(loop); })();
+</script>
