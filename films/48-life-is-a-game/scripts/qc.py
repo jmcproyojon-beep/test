@@ -1,6 +1,6 @@
 # frame count, size, black/flat frames, longest static run, first/last match
-import glob,numpy as np; from PIL import Image; from multiprocessing import Pool
-fs=sorted(glob.glob('output/frames/*.png'))
+import glob,sys,numpy as np; from PIL import Image; from multiprocessing import Pool
+fs=sorted(glob.glob(f'output/{sys.argv[1] if len(sys.argv)>1 else "frames"}/*.png'))
 def f(p): a=np.array(Image.open(p).convert('RGB')).astype(np.int16); return a.shape,a.mean(),a.std(),a[::3,::3].copy()
 if __name__=='__main__':
     r=Pool(4).map(f,fs,64); print(len(r),set(x[0] for x in r)); print('mean min',min((x[1],i/30) for i,x in enumerate(r))); print('flat (std<6):',[round(i/30,2) for i,x in enumerate(r) if x[2]<6])
