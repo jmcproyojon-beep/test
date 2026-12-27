@@ -1,0 +1,442 @@
+{
+ "video": "work/cut.mov",
+ "out": "output/Rubel_2026_Premium_Reel.mp4",
+ "words": "work/words_cut.json",
+ "grade": "none",
+ "dim": 0.56,
+ "edge_soft": 0,
+ "sfx": 1.0,
+ "hook": {
+  "from": 12.453,
+  "small": "২০২৬ সাল, নতুন কিছু",
+  "big": "আবিষ্কার",
+  "dur": 2.1
+ },
+ "cta": {
+  "text": "আমার টিমে আসেন",
+  "dur": 2.6
+ },
+ "scenes": [
+  {
+   "type": "speaker",
+   "start": 0,
+   "end": 2.333,
+   "zoom": [
+    1.04,
+    1.0
+   ],
+   "lines": []
+  },
+  {
+   "type": "speaker",
+   "start": 2.333,
+   "end": 5.567,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "সেই",
+     "big": "গল্পটা",
+     "after": "আজকে"
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 5.56,
+   "end": 8.6,
+   "zoom": [
+    1.05,
+    1.0
+   ],
+   "lines": [
+    {
+     "before": "অনলাইনে সবাই",
+     "big": "র‍্যাপার রুবেল",
+     "after": "নামে চিনে",
+     "big_t": 7.04,
+     "after_t": 7.6,
+     "width": 0.86,
+     "select": true
+    }
+   ]
+  },
+  {
+   "type": "broll",
+   "start": 8.613,
+   "end": 12.453,
+   "media": {
+    "src": "stock/sketch.mp4",
+    "ss": 2,
+    "pos": 1.0
+   },
+   "small": "২০২৬ সালটা ছিল",
+   "small_t": 8.933,
+   "big": {
+    "big": "নতুন কিছু"
+   }
+  },
+  {
+   "type": "speaker",
+   "start": 12.453,
+   "end": 14.553,
+   "zoom": [
+    1.0,
+    1.05
+   ],
+   "lines": []
+  },
+  {
+   "type": "icons",
+   "start": 14.56,
+   "end": 18.36,
+   "title": "এ বছরের কাজ",
+   "title_t": 14.6,
+   "portrait": false,
+   "items": [
+    {
+     "icon": "star",
+     "label": "ব্র্যান্ড ডিজাইন",
+     "label_t": 14.66
+    },
+    {
+     "icon": "chart",
+     "label": "মার্কেটিং"
+    },
+    {
+     "icon": "bulb",
+     "label": "বিজনেস স্ট্র্যাটেজি"
+    },
+    {
+     "icon": "briefcase",
+     "label": "অপারেশন"
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 18.36,
+   "end": 22.3,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": []
+  },
+  {
+   "type": "broll",
+   "start": 22.3,
+   "end": 25.44,
+   "media": {
+    "src": "stock/ai.mp4",
+    "ss": 1
+   },
+   "big": [
+    {
+     "big": "আর্টিফিশিয়াল"
+    },
+    {
+     "big": "ইন্টেলিজেন্স"
+    }
+   ]
+  },
+  {
+   "type": "card",
+   "start": 25.433,
+   "end": 28.133,
+   "device": "laptop",
+   "media": {
+    "src": "stock/edit.mp4",
+    "ss": 2,
+    "vf": "crop=iw*.40:ih*.45:iw*.30:ih*.27,"
+   },
+   "small": "এআই দিয়ে শুধু",
+   "big": [
+    "ছবি বা ভিডিও"
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 28.133,
+   "end": 30.083,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "lines": []
+  },
+  {
+   "type": "speaker",
+   "start": 30.083,
+   "end": 34.487,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "চেষ্টা করছি",
+     "big": "বাস্তব সমস্যা",
+     "after": "বুঝতে",
+     "big_t": 30.753,
+     "after_t": 32.527,
+     "width": 0.84
+    },
+    {
+     "before": "সেগুলোর",
+     "big": "সমাধান",
+     "after": "খুঁজতে"
+    }
+   ]
+  },
+  {
+   "type": "icons",
+   "start": 34.493,
+   "end": 42.353,
+   "title": "যা নিয়ে কাজ করছি",
+   "title_t": 34.533,
+   "portrait": false,
+   "items": [
+    {
+     "icon": "laptop",
+     "label": "প্রোডাক্ট ডিজাইন",
+     "label_t": 34.733
+    },
+    {
+     "icon": "phone",
+     "label": "প্রোটোটাইপ"
+    },
+    {
+     "icon": "ai",
+     "label": "এআই এজেন্ট"
+    },
+    {
+     "icon": "clock",
+     "label": "অটোমেশন"
+    },
+    {
+     "icon": "chart",
+     "label": "ওয়ার্কফ্লো"
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 42.36,
+   "end": 45.54,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "একটা",
+     "big": "স্কিল",
+     "after": "শেখার মূল্য",
+     "width": 0.62
+    }
+   ]
+  },
+  {
+   "type": "broll",
+   "start": 45.54,
+   "end": 48.02,
+   "media": {
+    "src": "stock/help.mp4",
+    "ss": 2
+   },
+   "small": "আরও বেড়ে যায়, যখন",
+   "small_t": 45.6,
+   "big": {
+    "big": "কাজে লাগে"
+   }
+  },
+  {
+   "type": "card",
+   "start": 48.04,
+   "end": 52.36,
+   "device": "phone",
+   "media": {
+    "src": "../48-life-is-a-game/output/promo/%05d.png",
+    "ss": 2.25,
+    "vf": "pad=iw:ih+30:0:30:0x42286F,"
+   },
+   "small": "আমার নিজের",
+   "small_t": 48.3,
+   "big": [
+    "গান"
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 52.373,
+   "end": 54.053,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "lines": [
+    {
+     "before": "আমার সব",
+     "big": "আইডিয়া",
+     "after": "সফল হয়নি",
+     "width": 0.74
+    }
+   ]
+  },
+  {
+   "type": "icons",
+   "start": 54.053,
+   "end": 56.833,
+   "portrait": false,
+   "items": [
+    {
+     "icon": "star",
+     "label": "শেষ হয়েছে",
+     "label_t": 54.153,
+     "badge": "check"
+    },
+    {
+     "icon": "clock",
+     "label": "এখনো চলমান",
+     "label_t": 55.583
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 56.84,
+   "end": 58.82,
+   "zoom": [
+    1.06,
+    1.0
+   ],
+   "lines": []
+  },
+  {
+   "type": "speaker",
+   "start": 58.84,
+   "end": 63.2,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "কোনো একটা",
+     "big": "পরিচয়ের",
+     "after": "মধ্যে আটকে রাখার",
+     "after_t": 60.04
+    }
+   ]
+  },
+  {
+   "type": "broll",
+   "start": 63.213,
+   "end": 66.793,
+   "media": {
+    "src": "stock/learn.mp4",
+    "ss": 3
+   },
+   "big": {
+    "big": "শেখার আগ্রহ"
+   }
+  },
+  {
+   "type": "speaker",
+   "start": 66.813,
+   "end": 68.693,
+   "zoom": [
+    1.0,
+    1.05
+   ],
+   "lines": []
+  },
+  {
+   "type": "speaker",
+   "start": 68.7,
+   "end": 72.36,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "২০২৭ সালে আরও কার্যকর",
+     "before_t": 68.92,
+     "big": "প্রোডাক্ট",
+     "after": "তৈরি করতে চাই"
+    }
+   ]
+  },
+  {
+   "type": "broll",
+   "start": 72.367,
+   "end": 74.187,
+   "media": {
+    "src": "stock/team.mp4",
+    "ss": 3
+   },
+   "big": {
+    "big": "আরও মানুষের"
+   },
+   "pip": false
+  },
+  {
+   "type": "speaker",
+   "start": 74.187,
+   "end": 78.467,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "শেখা জ্ঞানকে বাস্তবে",
+     "big": "পরিবর্তনের",
+     "after": "রূপ দিতে চাই",
+     "width": 0.84
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 78.46,
+   "end": 80.1,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "lines": []
+  },
+  {
+   "type": "speaker",
+   "start": 80.093,
+   "end": 83.373,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "আমার",
+     "big": "টিমে",
+     "after": "ওয়েলকাম",
+     "width": 0.6
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 83.373,
+   "end": 86.4,
+   "zoom": [
+    1.04,
+    1.0
+   ],
+   "lines": []
+  }
+ ]
+}
