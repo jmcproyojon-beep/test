@@ -2,9 +2,9 @@ import json; from script import out as T,words,segs,FPS
 json.dump(words(),open('work/words_cut.json','w'),ensure_ascii=False,indent=0)
 sp=lambda a,b,*l,z=(1.0,1.07):dict(type='speaker',start=a,end=b,zoom=list(z),lines=list(l))
 E=segs()[1]/FPS; e=lambda src:T(src)   # e(end of a piece)
-P=dict(video='work/cut.mov',out='output/Rubel_2026_Premium_Reel.mp4',words='work/words_cut.json',grade='none',dim=.56,edge_soft=0,sfx=1.0,
- hook=dict(**{'from':T(49.82)},small='২০২৬ সাল, নতুন কিছু',big='আবিষ্কার',dur=2.1),
- cta=dict(text='আমার টিমে আসেন',dur=2.6),
+P=dict(video='work/cut.mov',out='output/Rubel_2026_Premium_Reel_v2.mp4',words='work/words_cut.json',grade='none',dim=.56,edge_soft=0,sfx=1.0,
+ hook=dict(**{'from':T(49.82)},small='২০২৬ সাল, নতুন কিছু',big='আবিষ্কার',dur=2.0),
+ score=dict(file='stock/Advertime_FreePD_CC0.mp3',**{'from':0.221+2*(64-58)}),   # 120 BPM, final chord at bar 64 = second 116
  scenes=[
  sp(0,T(35.30),z=(1.04,1.0)),
  sp(T(35.30),T(39.30),dict(before='সেই',big='গল্পটা',after='আজকে')),
@@ -18,6 +18,9 @@ P=dict(video='work/cut.mov',out='output/Rubel_2026_Premium_Reel.mp4',words='work
  sp(T(71.50),T(73.45),z=(1.0,1.04)),
  sp(T(73.45),T(78.72),dict(before='চেষ্টা করছি',big='বাস্তব সমস্যা',after='বুঝতে',big_t=T(74.12),after_t=T(76.46),width=.84),dict(before='সেগুলোর',big='সমাধান',after='খুঁজতে')),
  dict(type='icons',start=T(88.96),end=T(96.82),title='যা নিয়ে কাজ করছি',title_t=T(89.0),portrait=False,items=[dict(icon='laptop',label='প্রোডাক্ট ডিজাইন',label_t=T(89.2)),dict(icon='phone',label='প্রোটোটাইপ'),dict(icon='ai',label='এআই এজেন্ট'),dict(icon='clock',label='অটোমেশন'),dict(icon='chart',label='ওয়ার্কফ্লো')]),
+ dict(type='broll',start=T(117.10),end=T(120.98),media=dict(src='stock/shop2.mp4',ss=0,pos=.75,vf='trim=0:3.4,reverse,setpts=PTS-STARTPTS,'),small='প্রয়োজন শপের',big=[dict(big='ই-কমার্স'),dict(big='এখন লাইভ')]),
+ sp(T(247.34),T(249.10),z=(1.0,1.04)),
+ dict(type='icons',start=T(249.10),end=T(252.04),title='আমার এজেন্ট',title_t=T(249.15),portrait=True,items=[dict(icon='ai',label='পালোয়ান',label_t=T(251.06),white=False)]),
  sp(T(151.06),T(154.24),dict(before='একটা',big='স্কিল',after='শেখার মূল্য',width=.62)),
  dict(type='broll',start=T(154.24),end=T(156.72),media=dict(src='stock/help.mp4',ss=2),small='আরও বেড়ে যায়, যখন',small_t=T(154.3),big=dict(big='কাজে লাগে')),
  dict(type='card',start=T(165.64),end=T(169.96),device='phone',media=dict(src='../48-life-is-a-game/output/promo/%05d.png',ss=2.25,vf='pad=iw:ih+30:0:30:0x42286F,'),small='আমার নিজের',small_t=T(165.9),big=['গান']),
@@ -27,11 +30,18 @@ P=dict(video='work/cut.mov',out='output/Rubel_2026_Premium_Reel.mp4',words='work
  sp(T(197.44),T(201.80),dict(before='কোনো একটা',big='পরিচয়ের',after='মধ্যে আটকে রাখার',after_t=T(198.64))),
  dict(type='broll',start=T(202.08),end=T(205.66),media=dict(src='stock/learn.mp4',ss=3),big=dict(big='শেখার আগ্রহ')),
  sp(T(205.98),T(207.86),z=(1.0,1.05)),
+ sp(T(287.76),T(290.52),dict(before='এই জার্নিতে আমার',big='পাশে',after='যারা ছিলেন',width=.58)),
+ dict(type='icons',start=T(290.52),end=T(295.40),title='ধন্যবাদ যাদের',title_t=T(290.6),portrait=False,items=[dict(icon='heart',label='উৎসাহ'),dict(icon='users',label='সহযোগিতা'),dict(icon='check',label='ভুল ধরিয়ে দেওয়া',label_t=T(294.12))]),
+ sp(T(295.40),T(297.44),dict(before='আমি আন্তরিকভাবে',big='কৃতজ্ঞ')),
  sp(T(358.90),T(362.56),dict(before='২০২৭ সালে আরও কার্যকর',before_t=T(359.12),big='প্রোডাক্ট',after='তৈরি করতে চাই')),
  dict(type='broll',start=T(362.80),end=T(364.62),media=dict(src='stock/team.mp4',ss=3),big=dict(big='আরও মানুষের'),pip=False),
  sp(T(364.62),T(368.90),dict(before='শেখা জ্ঞানকে বাস্তবে',big='পরিবর্তনের',after='রূপ দিতে চাই',width=.84)),
  sp(T(369.46),T(371.10),z=(1.0,1.04)),
  sp(T(548.76),T(552.04),dict(before='আমার',big='টিমে',after='ওয়েলকাম',width=.6)),
- sp(T(552.14),E,z=(1.04,1.0)),
+ sp(T(552.14),T(555.16),dict(before='আসেন আমরা একটা',big='কিছু',after='বানাই',width=.5)),
+ dict(type='broll',start=T(588.08),end=T(590.02),media=dict(src='stock/sun2.mp4',ss=.2,pos=1.0),small='২০২৭-এর জন্য',small_t=T(588.3),big='শুভকামনা'),
+ sp(T(590.02),T(592.12),dict(before='নিজেরাও',big='নতুন করে',after='শুরু করি',after_t=T(591.54))),
+ sp(T(592.86),T(595.62),z=(1.0,1.06)),
+ dict(type='outro',start=116-2.0,end=E,small='ধন্যবাদ',big='র‍্যাপার রুবেল',button='আমার টিমে আসেন'),
  ])
 json.dump(P,open('plan.json','w'),ensure_ascii=False,indent=1); print(E)

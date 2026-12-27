@@ -1,20 +1,20 @@
 {
  "video": "work/cut.mov",
- "out": "output/Rubel_2026_Premium_Reel.mp4",
+ "out": "output/Rubel_2026_Premium_Reel_v2.mp4",
  "words": "work/words_cut.json",
  "grade": "none",
  "dim": 0.56,
  "edge_soft": 0,
  "sfx": 1.0,
  "hook": {
-  "from": 12.453,
+  "from": 12.867,
   "small": "২০২৬ সাল, নতুন কিছু",
   "big": "আবিষ্কার",
-  "dur": 2.1
+  "dur": 2.0
  },
- "cta": {
-  "text": "আমার টিমে আসেন",
-  "dur": 2.6
+ "score": {
+  "file": "stock/Advertime_FreePD_CC0.mp3",
+  "from": 12.221
  },
  "scenes": [
   {
@@ -30,7 +30,7 @@
   {
    "type": "speaker",
    "start": 2.333,
-   "end": 5.567,
+   "end": 5.7,
    "zoom": [
     1.0,
     1.07
@@ -45,8 +45,8 @@
   },
   {
    "type": "speaker",
-   "start": 5.56,
-   "end": 8.6,
+   "start": 5.7,
+   "end": 8.867,
    "zoom": [
     1.05,
     1.0
@@ -56,8 +56,8 @@
      "before": "অনলাইনে সবাই",
      "big": "র‍্যাপার রুবেল",
      "after": "নামে চিনে",
-     "big_t": 7.04,
-     "after_t": 7.6,
+     "big_t": 7.173,
+     "after_t": 7.733,
      "width": 0.86,
      "select": true
     }
@@ -65,23 +65,23 @@
   },
   {
    "type": "broll",
-   "start": 8.613,
-   "end": 12.453,
+   "start": 8.867,
+   "end": 12.867,
    "media": {
     "src": "stock/sketch.mp4",
     "ss": 2,
     "pos": 1.0
    },
    "small": "২০২৬ সালটা ছিল",
-   "small_t": 8.933,
+   "small_t": 9.2,
    "big": {
     "big": "নতুন কিছু"
    }
   },
   {
    "type": "speaker",
-   "start": 12.453,
-   "end": 14.553,
+   "start": 12.867,
+   "end": 15.067,
    "zoom": [
     1.0,
     1.05
@@ -90,16 +90,16 @@
   },
   {
    "type": "icons",
-   "start": 14.56,
-   "end": 18.36,
+   "start": 15.067,
+   "end": 18.9,
    "title": "এ বছরের কাজ",
-   "title_t": 14.6,
+   "title_t": 15.1,
    "portrait": false,
    "items": [
     {
      "icon": "star",
      "label": "ব্র্যান্ড ডিজাইন",
-     "label_t": 14.66
+     "label_t": 15.16
     },
     {
      "icon": "chart",
@@ -117,8 +117,8 @@
   },
   {
    "type": "speaker",
-   "start": 18.36,
-   "end": 22.3,
+   "start": 18.9,
+   "end": 22.833,
    "zoom": [
     1.0,
     1.07
@@ -127,8 +127,8 @@
   },
   {
    "type": "broll",
-   "start": 22.3,
-   "end": 25.44,
+   "start": 22.833,
+   "end": 25.967,
    "media": {
     "src": "stock/ai.mp4",
     "ss": 1
@@ -144,8 +144,8 @@
   },
   {
    "type": "card",
-   "start": 25.433,
-   "end": 28.133,
+   "start": 25.967,
+   "end": 28.667,
    "device": "laptop",
    "media": {
     "src": "stock/edit.mp4",
@@ -159,8 +159,8 @@
   },
   {
    "type": "speaker",
-   "start": 28.133,
-   "end": 30.083,
+   "start": 28.667,
+   "end": 30.617,
    "zoom": [
     1.0,
     1.04
@@ -169,8 +169,8 @@
   },
   {
    "type": "speaker",
-   "start": 30.083,
-   "end": 34.487,
+   "start": 30.617,
+   "end": 35.167,
    "zoom": [
     1.0,
     1.07
@@ -180,8 +180,8 @@
      "before": "চেষ্টা করছি",
      "big": "বাস্তব সমস্যা",
      "after": "বুঝতে",
-     "big_t": 30.753,
-     "after_t": 32.527,
+     "big_t": 31.287,
+     "after_t": 33.06,
      "width": 0.84
     },
     {
@@ -193,16 +193,16 @@
   },
   {
    "type": "icons",
-   "start": 34.493,
-   "end": 42.353,
+   "start": 35.167,
+   "end": 43.133,
    "title": "যা নিয়ে কাজ করছি",
-   "title_t": 34.533,
+   "title_t": 35.2,
    "portrait": false,
    "items": [
     {
      "icon": "laptop",
      "label": "প্রোডাক্ট ডিজাইন",
-     "label_t": 34.733
+     "label_t": 35.4
     },
     {
      "icon": "phone",
@@ -223,9 +223,55 @@
    ]
   },
   {
+   "type": "broll",
+   "start": 43.133,
+   "end": 47.167,
+   "media": {
+    "src": "stock/shop2.mp4",
+    "ss": 0,
+    "pos": 0.75,
+    "vf": "trim=0:3.4,reverse,setpts=PTS-STARTPTS,"
+   },
+   "small": "প্রয়োজন শপের",
+   "big": [
+    {
+     "big": "ই-কমার্স"
+    },
+    {
+     "big": "এখন লাইভ"
+    }
+   ]
+  },
+  {
    "type": "speaker",
-   "start": 42.36,
-   "end": 45.54,
+   "start": 47.167,
+   "end": 48.933,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "lines": []
+  },
+  {
+   "type": "icons",
+   "start": 48.933,
+   "end": 51.467,
+   "title": "আমার এজেন্ট",
+   "title_t": 48.983,
+   "portrait": true,
+   "items": [
+    {
+     "icon": "ai",
+     "label": "পালোয়ান",
+     "label_t": 50.493,
+     "white": false
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 51.467,
+   "end": 54.64,
    "zoom": [
     1.0,
     1.07
@@ -241,22 +287,22 @@
   },
   {
    "type": "broll",
-   "start": 45.54,
-   "end": 48.02,
+   "start": 54.64,
+   "end": 57.133,
    "media": {
     "src": "stock/help.mp4",
     "ss": 2
    },
    "small": "আরও বেড়ে যায়, যখন",
-   "small_t": 45.6,
+   "small_t": 54.7,
    "big": {
     "big": "কাজে লাগে"
    }
   },
   {
    "type": "card",
-   "start": 48.04,
-   "end": 52.36,
+   "start": 57.133,
+   "end": 61.667,
    "device": "phone",
    "media": {
     "src": "../48-life-is-a-game/output/promo/%05d.png",
@@ -264,15 +310,15 @@
     "vf": "pad=iw:ih+30:0:30:0x42286F,"
    },
    "small": "আমার নিজের",
-   "small_t": 48.3,
+   "small_t": 57.4,
    "big": [
     "গান"
    ]
   },
   {
    "type": "speaker",
-   "start": 52.373,
-   "end": 54.053,
+   "start": 61.667,
+   "end": 63.353,
    "zoom": [
     1.0,
     1.04
@@ -288,27 +334,27 @@
   },
   {
    "type": "icons",
-   "start": 54.053,
-   "end": 56.833,
+   "start": 63.353,
+   "end": 66.167,
    "portrait": false,
    "items": [
     {
      "icon": "star",
      "label": "শেষ হয়েছে",
-     "label_t": 54.153,
+     "label_t": 63.453,
      "badge": "check"
     },
     {
      "icon": "clock",
      "label": "এখনো চলমান",
-     "label_t": 55.583
+     "label_t": 64.883
     }
    ]
   },
   {
    "type": "speaker",
-   "start": 56.84,
-   "end": 58.82,
+   "start": 66.167,
+   "end": 68.2,
    "zoom": [
     1.06,
     1.0
@@ -317,8 +363,8 @@
   },
   {
    "type": "speaker",
-   "start": 58.84,
-   "end": 63.2,
+   "start": 68.2,
+   "end": 72.667,
    "zoom": [
     1.0,
     1.07
@@ -328,14 +374,14 @@
      "before": "কোনো একটা",
      "big": "পরিচয়ের",
      "after": "মধ্যে আটকে রাখার",
-     "after_t": 60.04
+     "after_t": 69.407
     }
    ]
   },
   {
    "type": "broll",
-   "start": 63.213,
-   "end": 66.793,
+   "start": 72.667,
+   "end": 76.4,
    "media": {
     "src": "stock/learn.mp4",
     "ss": 3
@@ -346,8 +392,8 @@
   },
   {
    "type": "speaker",
-   "start": 66.813,
-   "end": 68.693,
+   "start": 76.4,
+   "end": 78.4,
    "zoom": [
     1.0,
     1.05
@@ -356,8 +402,63 @@
   },
   {
    "type": "speaker",
-   "start": 68.7,
-   "end": 72.36,
+   "start": 78.4,
+   "end": 81.153,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "এই জার্নিতে আমার",
+     "big": "পাশে",
+     "after": "যারা ছিলেন",
+     "width": 0.58
+    }
+   ]
+  },
+  {
+   "type": "icons",
+   "start": 81.153,
+   "end": 86.167,
+   "title": "ধন্যবাদ যাদের",
+   "title_t": 81.233,
+   "portrait": false,
+   "items": [
+    {
+     "icon": "heart",
+     "label": "উৎসাহ"
+    },
+    {
+     "icon": "users",
+     "label": "সহযোগিতা"
+    },
+    {
+     "icon": "check",
+     "label": "ভুল ধরিয়ে দেওয়া",
+     "label_t": 84.753
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 86.167,
+   "end": 88.267,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "আমি আন্তরিকভাবে",
+     "big": "কৃতজ্ঞ"
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 88.267,
+   "end": 92.1,
    "zoom": [
     1.0,
     1.07
@@ -365,7 +466,7 @@
    "lines": [
     {
      "before": "২০২৭ সালে আরও কার্যকর",
-     "before_t": 68.92,
+     "before_t": 88.487,
      "big": "প্রোডাক্ট",
      "after": "তৈরি করতে চাই"
     }
@@ -373,8 +474,8 @@
   },
   {
    "type": "broll",
-   "start": 72.367,
-   "end": 74.187,
+   "start": 92.1,
+   "end": 93.92,
    "media": {
     "src": "stock/team.mp4",
     "ss": 3
@@ -386,8 +487,8 @@
   },
   {
    "type": "speaker",
-   "start": 74.187,
-   "end": 78.467,
+   "start": 93.92,
+   "end": 98.2,
    "zoom": [
     1.0,
     1.07
@@ -403,8 +504,8 @@
   },
   {
    "type": "speaker",
-   "start": 78.46,
-   "end": 80.1,
+   "start": 98.2,
+   "end": 99.9,
    "zoom": [
     1.0,
     1.04
@@ -413,8 +514,8 @@
   },
   {
    "type": "speaker",
-   "start": 80.093,
-   "end": 83.373,
+   "start": 99.9,
+   "end": 103.167,
    "zoom": [
     1.0,
     1.07
@@ -430,13 +531,68 @@
   },
   {
    "type": "speaker",
-   "start": 83.373,
-   "end": 86.4,
+   "start": 103.167,
+   "end": 106.4,
    "zoom": [
-    1.04,
-    1.0
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "আসেন আমরা একটা",
+     "big": "কিছু",
+     "after": "বানাই",
+     "width": 0.5
+    }
+   ]
+  },
+  {
+   "type": "broll",
+   "start": 106.4,
+   "end": 108.353,
+   "media": {
+    "src": "stock/sun2.mp4",
+    "ss": 0.2,
+    "pos": 1.0
+   },
+   "small": "২০২৭-এর জন্য",
+   "small_t": 106.633,
+   "big": "শুভকামনা"
+  },
+  {
+   "type": "speaker",
+   "start": 108.353,
+   "end": 110.467,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "lines": [
+    {
+     "before": "নিজেরাও",
+     "big": "নতুন করে",
+     "after": "শুরু করি",
+     "after_t": 109.873
+    }
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 110.467,
+   "end": 114.0,
+   "zoom": [
+    1.0,
+    1.06
    ],
    "lines": []
+  },
+  {
+   "type": "outro",
+   "start": 114.0,
+   "end": 117.6,
+   "small": "ধন্যবাদ",
+   "big": "র‍্যাপার রুবেল",
+   "button": "আমার টিমে আসেন"
   }
  ]
 }
