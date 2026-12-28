@@ -24,3 +24,6 @@ pitch and pace, word-timed subtitles.
 - Films on the Claude card: Rubel's own (films 46, 47 and the Khichuri story).
 - Banners, app screen, code, icons and all sound effects are drawn or synthesised in code. The banner and before/after
   pictures are illustrations, not output of the named tools. Tool names are text only, no logos.
+
+## YouTube thumbnail
+`python3 thumb_cut.py 463.5 && python3 thumb_clean.py && node thumb.mjs` (blue theme, `thumb.html`)
