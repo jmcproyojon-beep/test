@@ -155,7 +155,7 @@ export function initFilm(root) {
     // fetch the next clip while the current one plays
     C.beans.load(); if (goal > 0.02) C.brew.load(); if (goal > 2.2) C.layers.load(); if (goal > 5) C.swirl.load();
   }
-  let chap = -1, flyOn = -1;
+  let chap = -1;
   function tick(time, dms) {
     if (dead || !on) return;
     const e = calm ? 1 : 1 - Math.exp(-dms / 95), d = goal - s; if (Math.abs(d) > 1e-4) dir = d > 0 ? 1 : -1;
@@ -163,14 +163,19 @@ export function initFilm(root) {
     mx += (px - mx) * 0.06; my += (py - my) * 0.06;
     if (tl.time() !== s) tl.time(s);
     const list = shots(), hero = s < 1;
+    if (Math.abs(d) > 0.002 && s > 0.1) st.pace(dms);
+    Object.values(C).forEach((c) => list.some((l) => l.clip === c) || c.rest());
     list.forEach((l) => l.clip.warm(Math.floor(l.f * 119), l.clip === C.layers && s > 9 ? -dir : dir));
     st.draw(list, hero && ink, hero ? (heroCh[0].getBoundingClientRect().top | 0) + '_' + (heroCh[8].getBoundingClientRect().top | 0) + '_' + s.toFixed(4) : '');
     // page colour opens as a circle from the cup
-    i1.style.transform = `translate(-50%,-50%) scale(${at([[3.0, 0], [3.95, 1], [5.85, 1], [6.7, 0.17], [7.3, 0.17], [7.9, 0]], s).toFixed(4)})`;
-    i2.style.transform = `translate(-50%,-50%) scale(${at([[9.75, 0], [10.7, 1]], s).toFixed(4)})`;
+    i1.style.transform = `translate(-50%,-50%) scale(${(3 * at([[3.0, 0], [3.95, 1], [5.85, 1], [6.7, 0.17], [7.3, 0.17], [7.9, 0]], s)).toFixed(4)})`;
+    i2.style.transform = `translate(-50%,-50%) scale(${(3 * at([[9.75, 0], [10.7, 1]], s)).toFixed(4)})`;
     back.style.transform = `translate3d(${(-mx * 16).toFixed(1)}px,${(-my * 10).toFixed(1)}px,0)`;
-    for (const f of fly) f.style.transform = `translate3d(${(-mx * 40 * f.dataset.v).toFixed(1)}px,${(H * (f.dataset.y / 100 - s * f.dataset.v)).toFixed(1)}px,0) rotate(${(s * 130 * f.dataset.v).toFixed(1)}deg)`;
-    const fo = tall ? 0 : 1; if (fo !== flyOn) { flyOn = fo; $('.film-fly').style.opacity = fo; }
+    for (const f of fly) {
+      const y = f.dataset.y / 100 - s * f.dataset.v, show = !tall && y > -0.3 && y < 1.05;
+      f.style.display = show ? '' : 'none';
+      if (show) f.style.transform = `translate3d(${(-mx * 40 * f.dataset.v).toFixed(1)}px,${(H * y).toFixed(1)}px,0) rotate(${(s * 130 * f.dataset.v).toFixed(1)}deg)`;
+    }
     const L = list.find((l) => l.clip === C.layers);
     if (L) lbls.forEach((el, i) => {
       const left = i % 2, h = L.w * VH / VW, show = s > 8.12 + i * 0.055 && s < 9.12;
