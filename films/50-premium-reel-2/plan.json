@@ -1,13 +1,13 @@
 {
  "video": "work/cut.mov",
- "out": "output/Rubel_Kon_Kaje_Kon_AI.mp4",
+ "out": "output/Rubel_Kon_Kaje_Kon_AI_Blue.mp4",
  "words": "work/words_cut.json",
  "grade": "none",
- "dim": 0.5,
+ "dim": 0.42,
  "edge_soft": 0,
  "sfx": 1.0,
  "hook": {
-  "from": 11.2,
+  "from": 8.203999999999999,
   "small": "কোন কাজে",
   "big": "কোন AI?",
   "dur": 2.0
@@ -16,28 +16,23 @@
   "file": "work/score.wav",
   "from": 0
  },
+ "progress": [
+  0,
+  9.9667,
+  19.0,
+  31.2,
+  35.7,
+  44.2,
+  52.6667,
+  68.4333,
+  70.9667,
+  74.5333
+ ],
  "scenes": [
   {
    "type": "speaker",
    "start": 0,
-   "end": 2.9333,
-   "zoom": [
-    1.0,
-    1.05
-   ],
-   "lines": [
-    {
-     "before": "আমি",
-     "big": "রুবেল মিয়া",
-     "after": "কথা বলতে আসলাম",
-     "width": 0.82
-    }
-   ]
-  },
-  {
-   "type": "speaker",
-   "start": 2.9333,
-   "end": 6.3333,
+   "end": 3.4,
    "zoom": [
     1.05,
     1.0
@@ -48,32 +43,38 @@
      "big": "প্রিমিয়াম",
      "after": "এআই টুল চালাই"
     }
+   ],
+   "tag": [
+    "র‍্যাপার রুবেল",
+    "AI · ডিজাইন · ভিডিও",
+    0.35,
+    2.75
    ]
   },
   {
    "type": "icons",
-   "start": 6.3333,
-   "end": 8.7,
+   "start": 3.4,
+   "end": 5.7,
    "title": "আমি প্রিমিয়াম চালাই?",
-   "title_t": 6.3667,
+   "title_t": 3.4333,
    "portrait": false,
    "items": [
     {
      "icon": "ai",
      "label": "এআই টুল",
-     "label_t": 6.4
+     "label_t": 3.4667
     },
     {
      "icon": "laptop",
      "label": "সফটওয়্যার",
-     "label_t": 6.9
+     "label_t": 3.9667
     }
    ]
   },
   {
    "type": "speaker",
-   "start": 8.7,
-   "end": 11.2,
+   "start": 5.7,
+   "end": 8.2,
    "zoom": [
     1.0,
     1.05
@@ -88,38 +89,38 @@
   },
   {
    "type": "icons",
-   "start": 11.2,
-   "end": 12.9667,
+   "start": 8.2,
+   "end": 9.9667,
    "title": "কোনটা দিয়ে?",
-   "title_t": 11.2333,
+   "title_t": 8.2333,
    "portrait": false,
    "items": [
     {
      "icon": "camera",
      "label": "ছবি",
-     "label_t": 11.2667
+     "label_t": 8.2667
     },
     {
      "icon": "play",
      "label": "ভিডিও",
-     "label_t": 11.5
+     "label_t": 8.5
     },
     {
      "icon": "laptop",
      "label": "কোড",
-     "label_t": 11.7667
+     "label_t": 8.7667
     },
     {
      "icon": "phone",
      "label": "অ্যাপ",
-     "label_t": 12.0
+     "label_t": 9.0
     }
    ]
   },
   {
    "type": "speaker",
-   "start": 12.9667,
-   "end": 15.6,
+   "start": 9.9667,
+   "end": 12.6,
    "zoom": [
     1.0,
     1.05
@@ -140,18 +141,19 @@
   },
   {
    "type": "tool",
-   "start": 15.6,
-   "end": 17.9333,
+   "start": 12.6,
+   "end": 14.9333,
    "ui": "image",
    "icon": "camera",
    "chip": "ছবি ও ব্যানার",
    "name": "ChatGPT",
-   "name_t": 16.8
+   "name_t": 13.8,
+   "logo": "chatgpt"
   },
   {
    "type": "speaker",
-   "start": 17.9333,
-   "end": 22.0,
+   "start": 14.9333,
+   "end": 19.0,
    "zoom": [
     1.0,
     1.07
@@ -163,12 +165,20 @@
      "after": "করতেছে",
      "width": 0.84
     }
+   ],
+   "logos": [
+    [
+     "chatgpt",
+     15.3,
+     170,
+     1180
+    ]
    ]
   },
   {
    "type": "speaker",
-   "start": 22.0,
-   "end": 24.1667,
+   "start": 19.0,
+   "end": 21.1667,
    "zoom": [
     1.05,
     1.0
@@ -177,60 +187,79 @@
     {
      "before": "আপনি যদি",
      "big": "Google Flow",
-     "big_t": 23.0667,
+     "big_t": 20.0667,
      "after": "ইউজ করেন",
      "width": 0.84
     }
+   ],
+   "logos": [
+    [
+     "flow",
+     20.1,
+     170,
+     1180
+    ]
    ]
   },
   {
    "type": "tool",
-   "start": 24.1667,
-   "end": 28.4667,
+   "start": 21.1667,
+   "end": 25.4667,
    "ui": "edit",
    "icon": "camera",
    "chip": "Google Flow",
    "name": "Nano Banana",
-   "name_t": 25.0
+   "name_t": 22.0,
+   "logo": "nanobanana"
   },
   {
    "type": "speaker",
-   "start": 28.4667,
-   "end": 31.4667,
+   "start": 25.4667,
+   "end": 28.4667,
    "zoom": [
     1.0,
     1.06
    ],
-   "lines": []
+   "lines": [],
+   "logos": [
+    [
+     "flow",
+     27.3667,
+     170,
+     1180
+    ]
+   ]
   },
   {
    "type": "tool",
-   "start": 31.4667,
-   "end": 34.2,
+   "start": 28.4667,
+   "end": 31.2,
    "ui": "count",
    "icon": "star",
    "chip": "Google Flow",
    "name": "ক্রেডিট",
-   "name_t": 33.5333,
+   "name_t": 30.5333,
    "small": "প্রতিদিন",
-   "small_t": 32.3,
+   "small_t": 29.3,
    "value": 50,
-   "value_t": 33.2
+   "value_t": 30.2,
+   "logo": "flow"
   },
   {
    "type": "tool",
-   "start": 34.2,
-   "end": 36.5667,
+   "start": 31.2,
+   "end": 33.5667,
    "ui": "anim",
    "icon": "play",
    "chip": "ভিডিও এনিমেশন",
    "name": "Claude",
-   "name_t": 35.4333
+   "name_t": 32.4333,
+   "logo": "claude"
   },
   {
    "type": "speaker",
-   "start": 36.5667,
-   "end": 38.7,
+   "start": 33.5667,
+   "end": 35.7,
    "zoom": [
     1.0,
     1.05
@@ -243,16 +272,24 @@
     },
     {
      "big": "Antigravity",
-     "big_t": 37.9333,
+     "big_t": 34.9333,
      "after": "ভালো",
      "width": 0.84
     }
+   ],
+   "logos": [
+    [
+     "antigravity",
+     34.9667,
+     170,
+     1180
+    ]
    ]
   },
   {
    "type": "speaker",
-   "start": 38.7,
-   "end": 40.9667,
+   "start": 35.7,
+   "end": 37.9667,
    "zoom": [
     1.05,
     1.0
@@ -267,8 +304,8 @@
   },
   {
    "type": "speaker",
-   "start": 40.9667,
-   "end": 42.6333,
+   "start": 37.9667,
+   "end": 39.6333,
    "zoom": [
     1.0,
     1.05
@@ -284,18 +321,44 @@
   },
   {
    "type": "tool",
-   "start": 42.6333,
-   "end": 44.4667,
+   "start": 39.6333,
+   "end": 41.4333,
    "ui": "app",
    "icon": "phone",
    "chip": "অ্যাপ বানানো",
    "name": "Codex",
-   "name_t": 43.2667
+   "name_t": 40.2667,
+   "logo": "codex"
   },
   {
    "type": "speaker",
-   "start": 44.4667,
-   "end": 46.2,
+   "start": 41.4333,
+   "end": 44.2,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "lines": [
+    {
+     "before": "সেই স্পেসও দেয়",
+     "big": "ডিপ্লয়",
+     "after": "করার জন্য",
+     "width": 0.66
+    }
+   ],
+   "logos": [
+    [
+     "codex",
+     42.0,
+     170,
+     1180
+    ]
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 44.2,
+   "end": 45.9333,
    "zoom": [
     1.05,
     1.0
@@ -303,26 +366,96 @@
    "lines": [
     {
      "big": "Grok",
-     "big_t": 44.5,
+     "big_t": 44.2333,
      "after": "অনেক ভালো",
      "width": 0.66
+    }
+   ],
+   "logos": [
+    [
+     "grok",
+     44.3,
+     170,
+     1180
+    ]
+   ]
+  },
+  {
+   "type": "tool",
+   "start": 45.9333,
+   "end": 48.6667,
+   "ui": "code",
+   "icon": "laptop",
+   "chip": "কোডের উপর কোড",
+   "name": "Grok",
+   "name_t": 47.0,
+   "logo": "grok"
+  },
+  {
+   "type": "speaker",
+   "start": 48.6667,
+   "end": 52.6667,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "lines": [
+    {
+     "before": "কোড-টোড বুঝেন",
+     "before_t": 48.9333,
+     "big": "Cursor",
+     "big_t": 49.8667,
+     "width": 0.74
+    }
+   ],
+   "logos": [
+    [
+     "cursor",
+     49.9,
+     170,
+     1180
+    ],
+    [
+     "grok",
+     51.4333,
+     920,
+     1180
+    ]
+   ]
+  },
+  {
+   "type": "speaker",
+   "start": 52.6667,
+   "end": 55.3,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "lines": [
+    {
+     "before": "ভিডিও কোনো মডেলই",
+     "big": "ফ্রি না",
+     "after": "",
+     "big_t": 54.6333,
+     "width": 0.74
     }
    ]
   },
   {
    "type": "tool",
-   "start": 46.2,
-   "end": 48.9333,
-   "ui": "code",
-   "icon": "laptop",
-   "chip": "কোডের উপর কোড",
-   "name": "Grok",
-   "name_t": 47.2667
+   "start": 55.3,
+   "end": 58.6667,
+   "ui": "limit",
+   "icon": "play",
+   "chip": "ভিডিও মডেল",
+   "name": "আনলিমিটেড না",
+   "name_t": 57.6667,
+   "cross_t": 58.4333
   },
   {
    "type": "speaker",
-   "start": 48.9333,
-   "end": 51.7,
+   "start": 58.6667,
+   "end": 61.4333,
    "zoom": [
     1.0,
     1.05
@@ -331,24 +464,25 @@
     {
      "before": "ভিডিও মডেল",
      "big": "ওয়ার্ল্ডওয়াইড",
-     "width": 0.86
+     "width": 0.84
     }
    ]
   },
   {
    "type": "tool",
-   "start": 51.7,
-   "end": 54.7,
+   "start": 61.4333,
+   "end": 64.4333,
    "ui": "video",
    "icon": "play",
    "chip": "ভিডিও মডেল",
    "name": "Seedance 2",
-   "name_t": 52.4333
+   "name_t": 62.1667,
+   "logo": "seedance"
   },
   {
    "type": "speaker",
-   "start": 54.7,
-   "end": 56.4,
+   "start": 64.4333,
+   "end": 66.1333,
    "zoom": [
     1.0,
     1.05
@@ -362,19 +496,19 @@
   },
   {
    "type": "tool",
-   "start": 56.4,
-   "end": 58.7,
+   "start": 66.1333,
+   "end": 68.4333,
    "ui": "cross",
    "icon": "pin",
    "chip": "বাংলাদেশি সিনারিও",
    "name": "ভালো পারে না",
-   "name_t": 58.1,
-   "cross_t": 58.3333
+   "name_t": 67.8333,
+   "cross_t": 68.0667
   },
   {
    "type": "speaker",
-   "start": 58.7,
-   "end": 59.4,
+   "start": 68.4333,
+   "end": 69.1333,
    "zoom": [
     1.0,
     1.03
@@ -383,18 +517,19 @@
   },
   {
    "type": "tool",
-   "start": 59.4,
-   "end": 61.2,
+   "start": 69.1333,
+   "end": 70.9667,
    "ui": "cut",
    "icon": "play",
    "chip": "ভিডিও এডিটিং",
    "name": "CapCut",
-   "name_t": 59.9333
+   "name_t": 69.6667,
+   "logo": "capcut"
   },
   {
    "type": "speaker",
-   "start": 61.2,
-   "end": 62.9,
+   "start": 70.9667,
+   "end": 72.6667,
    "zoom": [
     1.0,
     1.05
@@ -403,68 +538,82 @@
     {
      "before": "গুগল",
      "big": "AI Studio",
-     "big_t": 61.6333,
+     "big_t": 71.4,
      "after": "ইউজ করতে চান",
      "width": 0.8
     }
+   ],
+   "logos": [
+    [
+     "aistudio",
+     71.4333,
+     170,
+     1180
+    ]
    ]
   },
   {
    "type": "tool",
-   "start": 62.9,
-   "end": 65.0,
+   "start": 72.6667,
+   "end": 74.5333,
    "ui": "count",
    "icon": "gift",
    "chip": "Google AI Studio",
    "name": "ফ্রিতে",
-   "name_t": 63.7333,
+   "name_t": 73.5,
    "value": 300,
-   "value_t": 63.2333,
-   "pre": "$"
+   "value_t": 73.0,
+   "pre": "$",
+   "logo": "aistudio"
   },
   {
    "type": "board",
-   "start": 65.0,
-   "end": 69.1667,
+   "start": 74.5333,
+   "end": 78.6667,
    "title": "কোন কাজে কোন AI",
    "rows": [
     [
-     "camera",
+     "chatgpt",
      "ছবি, ব্যানার",
      "ChatGPT"
     ],
     [
-     "star",
+     "nanobanana",
      "ইমেজ মডেল",
      "Nano Banana"
     ],
     [
-     "play",
+     "claude",
      "এনিমেশন",
      "Claude"
     ],
     [
-     "gift",
+     "antigravity",
      "ফ্রি অপশন",
      "Antigravity"
     ],
     [
-     "phone",
+     "codex",
      "অ্যাপ",
      "Codex"
     ],
     [
-     "laptop",
+     "grok",
      "কোড",
      "Grok"
     ],
     [
-     "ai",
+     "cursor",
+     "কোড",
+     "Cursor"
+    ],
+    [
+     "seedance",
      "ভিডিও মডেল",
      "Seedance 2"
     ],
     [
-     "music",
+     "capcut",
      "এডিটিং",
      "CapCut"
     ]
@@ -472,8 +621,8 @@
   },
   {
    "type": "speaker",
-   "start": 69.1667,
-   "end": 73.4333,
+   "start": 78.6667,
+   "end": 82.9333,
    "zoom": [
     1.0,
     1.06
@@ -484,12 +633,24 @@
      "big": "কমেন্ট",
      "after": "করে জানাবেন"
     }
-   ]
+   ],
+   "poll": {
+    "logos": [
+     "chatgpt",
+     "claude",
+     "grok",
+     "antigravity",
+     "capcut"
+    ],
+    "t": 79.6667,
+    "tap": 81.9333,
+    "pick": 1
+   }
   },
   {
    "type": "speaker",
-   "start": 73.4333,
-   "end": 76.0,
+   "start": 82.9333,
+   "end": 86.0,
    "zoom": [
     1.05,
     1.0
@@ -498,8 +659,8 @@
   },
   {
    "type": "outro",
-   "start": 76.0,
-   "end": 80.5,
+   "start": 86.0,
+   "end": 90.5,
    "small": "ধন্যবাদ সবাইকে",
    "big": "র‍্যাপার রুবেল",
    "button": "কমেন্ট করে জানান"

@@ -1,6 +1,6 @@
 # Kon kaje kon AI: beat-driven premium reel
 
-82.5 s vertical reel cut from a 10-minute selfie clip: which AI tool Rubel uses for which job. Original voice, original
+92.5 s vertical reel cut from a 10-minute selfie clip: which AI tool Rubel uses for which job. Original voice, original
 pitch and pace, word-timed subtitles.
 
 | Step | File |
@@ -18,6 +18,12 @@ pitch and pace, word-timed subtitles.
 
 `work/skill` is a link to the bangla-premium-reel skill. `src/`, `stock/`, `work/` and `output/` are not in git.
 
+## Version 2 (blue)
+Blue theme, tool logos, key-stroke and bubble sounds, faster hook, film look, poll, story progress bar, three added lines
+(video models are not unlimited, Codex also hosts, Cursor for coders). Render: `bash render.sh`, then `bash finish.sh 8`.
+Logos: `logos.mjs` turns `logos/*.svg` into app tiles. Thumbnails: `thumb_photo.py`, `thumb.html`, `thumb.mjs`
+(16:9 and 9:16; the photos themselves are not in git).
+
 ## Credits
 - Music: "Favorite", FreePD, CC0 public domain, 120 BPM (archive.org/details/freepd).
 - Stock video: Pexels 38356658 (Somogro Bangladesh), 40160027 (TBD Tuyên). Labelled as stock on screen.
@@ -27,3 +33,7 @@ pitch and pace, word-timed subtitles.
 
 ## YouTube thumbnail
 `python3 thumb_cut.py 463.5 && python3 thumb_clean.py && node thumb.mjs` (blue theme, `thumb.html`)
+
+- Tool logos: @lobehub/icons-static-svg 1.107.0 (MIT). The marks belong to their owners and only name the tools.
+  Seedance is shown with the ByteDance mark, Google Flow with the Google mark.
+- Extra stock: Pexels 25785847 (G.M. Bappy), 18069164 (Google DeepMind).
