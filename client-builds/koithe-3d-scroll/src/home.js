@@ -1,43 +1,14 @@
-// Home: a scroll story built from the five KOI clips.
+// Home: the film (film.js), then menu, cup builder and stores.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MENU, STORES } from './data.js';
-import { storyHTML, initStories } from './story.js';
-
-const chars = (t) => [...t].map((c) => (c === ' ' ? ' ' : `<span class="ch">${c}</span>`)).join('');
+import { filmHTML, initFilm } from './film.js';
+import { onLeave } from './story.js';
 
 export function homeHTML({ card, footer }) {
   const picks = ['brown-sugar-boba-latte', 'salted-cream-cold-brew', 'dirty-matcha-cream', 'passion-fruit-espresso-tonic', 'iced-caramel-macchiato', 'peach-cold-brew', 'caramel-boba-frappe', 'vanilla-bean-latte'].map((s) => MENU.find((m) => m.slug === s));
   return `
-  ${storyHTML({
-    clip: 'beans', len: 320, cls: 'hs-hero',
-    back: `<h1 class="giant g-hero"><span class="gl l1">${chars('Wake')}</span><span class="gl l2">${chars('the beans')}</span></h1>`,
-    front: `<div class="giant g-hero g-front" aria-hidden="true"><span class="gl l1">${chars('Wake')}</span><span class="gl l2">${chars('the beans')}</span></div>
-      <div class="hero-side" data-out="0.04,0.16">
-        <div class="eyebrow">KOI Thé · Dhaka</div>
-        <p>Handcrafted coffee, brewed fresh in five Dhaka stores. Every cup starts with a single bean.</p>
-        <div class="cta"><a class="pill" href="#/menu">Order now</a><a class="ghost" href="#/menu">See the menu →</a></div>
-      </div>
-      <div class="hint" data-out="0.02,0.08"><i></i>Scroll</div>
-      <div class="step st-l" data-in="0.42,0.52" data-out="0.82,0.92"><span class="n">01</span><h2>Ground fresh,<br><em>for every cup.</em></h2><p>Roasted beans are ground the moment you order, never ahead of time.</p></div>`,
-  })}
-  ${storyHTML({
-    clip: 'brew', len: 300,
-    back: `<div class="giant g-row" data-slide="18">ESPRESSO</div>`,
-    front: `<div class="step st-l" data-in="0.08,0.2" data-out="0.8,0.92"><span class="n">02</span><h2>Espresso meets<br><em>cold milk.</em></h2><p>A double shot poured over ice and fresh milk. Watch it marble.</p></div>
-      <div class="step st-r" data-in="0.45,0.58" data-out="0.82,0.94"><div class="stat"><b>18</b><span>grams of coffee<br>in every double shot</span></div></div>`,
-  })}
-  ${storyHTML({
-    clip: 'layers', len: 360,
-    back: `<div class="giant g-row g-soft" data-slide="10">INSIDE</div>`,
-    front: `<div class="step st-l" data-in="0.05,0.16"><span class="n">03</span><h2>Seven layers.<br><em>One cup.</em></h2><p>Pull it apart and every layer has a job. Keep scrolling to see them all.</p></div>`,
-  })}
-  ${storyHTML({
-    clip: 'swirl', len: 300,
-    back: `<div class="giant g-stack"><span data-slide="12">CREAM</span><span data-slide="-12">FIRST</span></div>`,
-    front: `<div class="step st-l" data-in="0.1,0.22" data-out="0.86,0.96"><span class="n">04</span><h2>Then the<br><em>cold brew.</em></h2><p>Our signature salted cream cap. Tilt the cup and sip through both layers.</p></div>
-      <a class="step st-r feat-buy" href="#/product/salted-cream-cold-brew" data-in="0.55,0.66"><span class="eyebrow">Signature</span><b class="fname"><span class="nm-a">Salted Cream</span><span class="nm-b">Cold Brew</span></b><span class="pill">Order · Tk 380</span></a>`,
-  })}
+${filmHTML()}
 
   <section class="hmenu" id="hmenu" style="--len:${picks.length * 45 + 80}vh">
     <div class="hm-pin">
@@ -68,15 +39,7 @@ export function homeHTML({ card, footer }) {
 }
 
 export function initHome(root) {
-  initStories(root);
-  // intro: giant headline rises letter by letter
-  gsap.from(root.querySelectorAll('.g-hero .ch'), { yPercent: 110, rotate: 6, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.035, delay: 0.15 });
-  gsap.from(root.querySelectorAll('.hero-side > *'), { y: 30, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.6 });
-  // hero headline splits apart as the bean cracks
-  const hero = root.querySelector('.hs-hero');
-  gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: '30% top', scrub: 0.6 } })
-    .to(hero.querySelector('.l1'), { xPercent: -40, opacity: 0, ease: 'none' }, 0)
-    .to(hero.querySelector('.g-front .l2'), { xPercent: 30, opacity: 0, ease: 'none' }, 0);
+  onLeave(initFilm(root));
 
   // menu: vertical scroll drives a horizontal track
   const hm = root.querySelector('.hmenu'), track = hm.querySelector('.hm-track'), bar = hm.querySelector('.hm-bar i');

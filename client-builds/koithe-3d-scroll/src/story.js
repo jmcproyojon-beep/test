@@ -1,11 +1,10 @@
 // Scroll-scrubbed video sections: each clip is a folder of WebP frames drawn on a canvas.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { clip, stage } from './frames.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const BG = '#F0EBE2';
-export const CLIPS = { beans: 120, brew: 120, layers: 120, swirl: 120 };
 const VW = 1280, VH = 720;
 
 // exploded-view parts, in video coordinates of the last frame (0..1)
@@ -19,52 +18,19 @@ export const LAYERS = [
   { y: 0.86, t: 'The KOI cup', s: 'Recyclable PET' },
 ];
 
-function sequence(canvas, name, count) {
-  const ctx = canvas.getContext('2d');
-  const imgs = new Array(count);
-  let want = 0, drawn = null, started = false, dead = false;
-  const map = { s: 1, ox: 0, oy: 0 };
-  const src = (i) => { const k = `${name}/${String(i + 1).padStart(3, '0')}.webp`; return (window.__MEDIA && window.__MEDIA[k]) || 'media/' + k; };
-  const nearest = (i) => {
-    if (imgs[i]) return imgs[i];
-    for (let d = 1; d < count; d++) { if (imgs[i - d]) return imgs[i - d]; if (imgs[i + d]) return imgs[i + d]; }
-    return null;
+// one clip on its own pinned stage, always covering the screen
+function sequence(base, cut, name) {
+  const c = clip(name), st = stage(base, cut), map = { css: { s: 1, ox: 0, oy: 0 } };
+  let want = 0, now = 0, dead = false;
+  const paint = (t, ms) => {
+    if (dead) return;
+    now += (want - now) * (1 - Math.exp(-ms / 95)); if (Math.abs(want - now) < 0.0002) now = want;
+    c.warm(Math.floor(now * 119), want >= now ? 1 : -1);
+    st.draw([{ clip: c, f: now, a: 1, x: map.css.ox, y: map.css.oy, w: VW * map.css.s }]);
   };
-  function paint(force) {
-    const i = Math.round(want * (count - 1)), im = nearest(i);
-    if (!im) { ctx.fillStyle = BG; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
-    if (im === drawn && !force) return;
-    drawn = im;
-    ctx.drawImage(im, map.ox, map.oy, VW * map.s, VH * map.s);
-  }
-  function resize() {
-    const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
-    // cover: subjects are centred, so cropping the sides on phones keeps them in view
-    map.s = Math.max(canvas.width / VW, canvas.height / VH);
-    map.ox = (canvas.width - VW * map.s) / 2; map.oy = (canvas.height - VH * map.s) / 2;
-    map.css = { s: map.s / dpr, ox: map.ox / dpr, oy: map.oy / dpr };
-    ctx.fillStyle = BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    paint(true);
-  }
-  function load() {
-    if (started) return; started = true;
-    // coarse-to-fine order: the whole clip becomes scrubbable quickly, detail fills in after
-    const order = [], seen = new Set();
-    for (const step of [24, 12, 6, 3, 1]) for (let i = 0; i < count; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
-    if (!seen.has(count - 1)) order.splice(1, 0, count - 1);
-    let k = 0;
-    const next = () => {
-      if (dead || k >= order.length) return;
-      const i = order[k++], im = new Image();
-      im.decoding = 'async';
-      im.onload = () => { imgs[i] = im; paint(false); next(); };
-      im.onerror = next;
-      im.src = src(i);
-    };
-    for (let n = 0; n < 6; n++) next();
-  }
-  return { load, resize, set(p) { want = p; paint(false); }, map, kill() { dead = true; } };
+  function resize() { st.resize(); const ex = name === 'layers', s = Math.max(st.w / VW, st.h / VH) * (ex ? 0.9 : 1.01); map.css = { s, ox: (st.w - VW * s) / 2, oy: (st.h - VH * s) / 2 + (ex ? st.h * 0.035 : 0) }; }
+  gsap.ticker.add(paint);
+  return { load: c.load, resize, set(p) { want = p; }, map, kill() { dead = true; gsap.ticker.remove(paint); } };
 }
 
 // Map a point in video space (0..1) to CSS pixels inside the canvas box.
@@ -77,7 +43,7 @@ export function storyHTML(o) {
   return `<section class="hs hs-${o.clip}${o.cls ? ' ' + o.cls : ''}" data-clip="${o.clip}" style="--len:${o.len || 300}vh">
     <div class="hs-pin">
       <div class="hs-back" aria-hidden="true">${o.back || ''}</div>
-      <canvas class="hs-cv"></canvas>
+      <canvas class="hs-cv"></canvas><canvas class="hs-cut"></canvas>
       ${o.clip === 'layers' ? `<div class="hs-labels">${LAYERS.map((l, i) => `<div class="lbl" style="--i:${i}"><i></i><b>${l.t}</b><span>${l.s}</span></div>`).join('')}</div>` : ''}
       <div class="hs-front">${o.front || ''}</div>
     </div>
@@ -86,6 +52,7 @@ export function storyHTML(o) {
 
 /* ---------- behaviour ---------- */
 let live = [];
+export const onLeave = (kill) => live.push({ kill });
 export function killStories() {
   live.forEach((x) => x.kill()); live = [];
   ScrollTrigger.getAll().forEach((t) => t.kill());
@@ -94,8 +61,8 @@ export function killStories() {
 export function initStories(root) {
   const secs = [...root.querySelectorAll('.hs')];
   secs.forEach((sec) => {
-    const clip = sec.dataset.clip, cv = sec.querySelector('.hs-cv');
-    const seq = sequence(cv, clip, CLIPS[clip]); seq.resize(); live.push(seq);
+    const name = sec.dataset.clip, cv = sec.querySelector('.hs-cv');
+    const seq = sequence(cv, sec.querySelector('.hs-cut'), name); seq.resize(); live.push(seq);
     const lbls = [...sec.querySelectorAll('.lbl')];
     const placeLabels = () => {
       const narrow = innerWidth < 700;

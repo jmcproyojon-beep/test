@@ -20,7 +20,7 @@ console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' KB');
 const M = 'dist/media', mime = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
 const d64 = (p) => `data:${mime[p.split('.').pop()]};base64,` + fs.readFileSync(p).toString('base64');
 const frames = {};
-for (const dir of ['beans', 'brew', 'layers', 'swirl']) for (const f of fs.readdirSync(`${M}/${dir}`).sort()) frames[`${dir}/${f}`] = d64(`${M}/${dir}/${f}`);
+for (const dir of ['beans', 'brew', 'layers', 'swirl', 'beans-m', 'brew-m', 'layers-m', 'swirl-m']) if (fs.existsSync(`${M}/${dir}`)) for (const f of fs.readdirSync(`${M}/${dir}`).sort()) frames[`${dir}/${f}`] = d64(`${M}/${dir}/${f}`);
 let one = html;
 for (const f of ['float.mp4', 'float.jpg', 'cup.jpg', 'grounds.jpg', 'bean.png']) one = one.split(`media/${f}`).join(d64(`${M}/${f}`));
 one = one.replace('<body', () => `<script>window.__MEDIA=${JSON.stringify(frames)}</script>\n<body`);

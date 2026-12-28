@@ -235,10 +235,10 @@ const VIEWS = {
       </div>
     </section>
     ${storyHTML({ clip: d.fam === 'Cream Cold Brew' ? 'swirl' : 'brew', len: 260, cls: 'hs-prod',
-      back: `<div class="giant g-row" data-slide="14">${d.fam === 'Cream Cold Brew' ? 'CREAM CAP' : 'ESPRESSO'}</div>`,
+      back: `<div class="giant g-row" data-slide="2">${d.fam === 'Cream Cold Brew' ? 'CREAM CAP' : 'ESPRESSO'}</div>`,
       front: `<div class="step st-l" data-in="0.04,0.16" data-out="0.86,0.96"><span class="n">Made to order</span><h2>Watch it<br><em>come together.</em></h2><p>Every ${esc(d.name)} is built in front of you, layer by layer.</p></div>` })}
     ${storyHTML({ clip: 'layers', len: 320, cls: 'hs-prod',
-      back: `<div class="giant g-row g-soft" data-slide="10">INSIDE</div>`,
+      back: `<div class="giant g-row g-soft" data-slide="2">INSIDE</div>`,
       front: `<div class="step st-l" data-in="0.04,0.16"><span class="n">What's inside</span><h2>Seven layers.<br><em>One cup.</em></h2><p>Scroll to pull your cup apart.</p></div>` })}
     <section class="related"><div class="sec-h" data-r><div class="eyebrow">Pairs well with</div><h2>More from ${d.fam}</h2></div>
       <div class="grid three">${rel.map(card).join('')}</div></section>${footer()}`;
