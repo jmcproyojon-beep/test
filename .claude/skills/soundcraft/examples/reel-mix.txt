@@ -1,0 +1,6 @@
+file.import_audio {"paths":["voice.wav","music.wav"]}
+mix.insert {"track":"voice","plugin":"de_esser"}
+mix.insert {"track":"voice","plugin":"compressor"}
+mix.insert {"track":"voice","plugin":"eq_7band"}
+mix.volume {"tracks":["music"],"db":-18}
+file.bounce_mix {"path":"out/reel_audio.wav","target_lufs":-14,"true_peak_ceiling_db":-1.5}

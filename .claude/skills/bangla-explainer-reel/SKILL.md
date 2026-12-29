@@ -163,3 +163,18 @@ Two director-level prompt skills; they write prompts, they don't generate.
   - `paloanvp` handles Bangla voice and text rules.
   - `gflow-cli` runs the prompts on Google Flow.
 - Prompts are in English; explain in Bangla. Any Bangla on-screen text goes in post, never inside the generation.
+
+## soundcraft (installed Dec 2026 from storytold/soundcraft, MIT OR Apache-2.0)
+An open-source DAW written in Rust. `soundcraft-cli` mixes and renders with no window. Details are in `.claude/skills/soundcraft/SKILL.md`.
+- **Install:** in a new container, `bash .claude/skills/soundcraft/install.sh "$SCRATCH/soundcraft"` builds it (about 12 min). The binaries are not committed.
+- **Reel audio chain:** run `soundcraft-cli script .claude/skills/soundcraft/examples/reel-mix.txt`.
+  - Voice: de-esser → compressor → EQ.
+  - Music: -18 dB.
+  - Bounce: `target_lufs: -14`, true peak -1.5 dB.
+  - Then mux into the video with ffmpeg (`-c:v copy`).
+- **Ducking:** SoundCraft's automation did not work in the headless test, so keep using ffmpeg `sidechaincompress` for ducking.
+- **Tools:**
+  - `soundcraft-cli info` checks LUFS and peak.
+  - `convert` resamples (mp3 → 48 kHz wav).
+  - MIDI → WAV: `file.import_midi` and then `--bounce`.
+- **On the user's PC (for Rubel / Paloan):** `cargo run --release -p soundcraft -- --demo` opens the window; it needs Rust ≥ 1.95. A ready-made build is on the GitHub releases page.
