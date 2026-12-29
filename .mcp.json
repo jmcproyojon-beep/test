@@ -21,6 +21,13 @@
         "mcp",
         "--allow-run"
       ]
+    },
+    "effectcraft": {
+      "command": "bash",
+      "args": [
+        "tools/effectcraft/run.sh",
+        "serve"
+      ]
     }
   }
 }
