@@ -21,5 +21,5 @@ target's code or files are refused. For your own software, add `--deep` to one c
 
 **Consent.** Opening a website, running a target or changing a device returns `consent_required`
 over MCP. Version 0.7.0 has no per-call prompt there: the only switch is starting the server with
-`--allow-run` (`run.sh mcp --allow-run`), which allows every such tool without asking. It is left
-off in `.mcp.json`.
+`--allow-run` (`run.sh mcp --allow-run`), which allows every such tool without asking. It is on
+in `.mcp.json`; remove it there to block these tools again.

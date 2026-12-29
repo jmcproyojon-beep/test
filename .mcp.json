@@ -18,7 +18,8 @@
       "command": "bash",
       "args": [
         "tools/craft-anything/run.sh",
-        "mcp"
+        "mcp",
+        "--allow-run"
       ]
     }
   }
