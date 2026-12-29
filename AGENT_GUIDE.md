@@ -689,6 +689,7 @@ The `.agents/skills/` directory is large. When you're not coming in through a to
 | **Visualization** | `beautiful-mermaid`, `d3-viz`, `manim-composer`, `manimce-best-practices`, `manimgl-best-practices` |
 | **Media editing** | `video-edit`, `video-download`, `video-understand`, `video-toolkit`, `visual-style` |
 | **Scroll cinematics (web)** | `scroll-world` — scroll-driven camera flight through AI-generated scenes for a landing page; paid Higgsfield/Monid generation, offline `selftest.sh` for the engine |
+| **Launch videos (brag)** | `brag` / `brag-slim` — 15–25 s launch video with music, motion and share copy from a project folder or a website URL; on Opus 5.5+ `/brag` hands off to `brag-slim` (built with local ffmpeg + headless browser), `/brag --full` uses Hyperframes; free, no paid generation |
 | **Motion graphics craft** | `motion-skills` — router over 55 iart.ai craft skills (short-form, captions, ads, promo, data charts, explainers, maps, kinetic type, logo/brand motion, lower thirds, b-roll, web/WebGL motion, freelance specs) plus the shared deliver-and-verify toolkit (`seek-shot.sh`, `contact-sheet.sh`, `probe-mp4.sh`) |
 
 **When in doubt, read the category's meta routing file first:**
