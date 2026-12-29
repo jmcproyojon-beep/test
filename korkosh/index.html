@@ -99,6 +99,13 @@
           <button data-act="open">Open file</button>
           <input type="file" id="fileIn" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.webm,.aif,.aiff,.caf,.wma,.amr,.3gp,.mp4,.m4v,.mov,.mkv" hidden>
         </div>
+        <div class="marks" role="group" aria-label="Cut">
+          <button id="markA" disabled title="I">⟦ Start here</button><button id="markB" disabled title="O">End here ⟧</button>
+          <output id="markLabel">Nothing marked</output>
+          <button id="keepBtn" disabled>Keep only this</button><button id="cutBtn" disabled>Cut this out</button>
+          <button class="link" id="clearMarks" disabled>Clear</button>
+          <p class="hint" lang="bn">শুরুর জায়গায় “Start here”, শেষের জায়গায় “End here” চাপুন, তারপর রাখুন বা কেটে দিন। Loop চালু থাকলে শুধু ওই অংশটা বারবার বাজে।</p>
+        </div>
         <p class="status" id="status" role="status">Open a file, try the sample, or record. Every change plays live.</p>
       </section>
 
@@ -109,6 +116,7 @@
             <span><b id="actionH">Action</b><small id="actionSub">Open or record audio first</small></span>
           </button>
           <button class="ghost small" id="undoAuto" hidden>↺ Undo action</button>
+          <span class="history" role="group" aria-label="History"><button id="undoBtn" disabled title="Ctrl+Z" aria-label="Undo">↶ Undo</button><button id="redoBtn" disabled title="Ctrl+Shift+Z" aria-label="Redo">↷ Redo</button></span>
         </div>
         <ol class="report" id="report" aria-live="polite"></ol>
         <div class="chain" aria-label="Signal chain">
@@ -123,6 +131,25 @@
       </section>
 
       <div class="panels">
+        <section class="panel wide" aria-labelledby="editH">
+          <div class="ph"><h2 id="editH">Edit <span lang="bn">· কাটছাঁট</span></h2><button class="link" id="editReset" disabled>Reset edits</button></div>
+          <p class="warn" id="editNote" hidden>Video open: cuts, pauses and speed are off, so the sound keeps matching the picture.</p>
+          <div class="edit-grid">
+            <div class="field">
+              <span class="flabel">Long pauses</span>
+              <div class="seg mini" id="pause"><button data-v="0" disabled>Leave</button><button data-v="1" disabled>1 s</button><button data-v="0.6" disabled>0.6 s</button><button data-v="0.3" disabled>0.3 s</button></div>
+              <p class="hint" lang="bn">কথার মাঝের লম্বা চুপ থাকা এতটুকুতে নামিয়ে আনে।</p>
+            </div>
+            <div class="sliders">
+              <div class="slider"><label for="speed">Speed</label><input type="range" id="speed" min="70" max="150" step="5" value="100" disabled><output id="speedOut">100%</output></div>
+              <div class="slider"><label for="pitch">Pitch</label><input type="range" id="pitch" min="-6" max="6" step="1" value="0" disabled><output id="pitchOut">0</output></div>
+              <div class="slider"><label for="fadeIn">Fade in</label><input type="range" id="fadeIn" min="0" max="10" step="0.5" value="0" disabled><output id="fadeInOut">off</output></div>
+              <div class="slider"><label for="fadeOut">Fade out</label><input type="range" id="fadeOut" min="0" max="15" step="0.5" value="0" disabled><output id="fadeOutOut">off</output></div>
+              <p class="hint" lang="bn">Speed বদলালে সুর বদলায় না; Pitch বদলালে দৈর্ঘ্য বদলায় না।</p>
+            </div>
+          </div>
+        </section>
+
         <section class="panel" aria-labelledby="eqH">
           <div class="ph"><h2 id="eqH">Tone</h2><button class="link" id="eqFlat">Flat</button></div>
           <canvas id="eqCurve" class="eqcurve graph" aria-label="EQ graph: drag the numbered dots to change each band, double-click to reset"></canvas>
@@ -131,6 +158,10 @@
           <div class="row-inline">
             <label class="switch"><input type="checkbox" id="lowcutOn" checked><span></span></label>
             <div><h3>Low cut</h3><p id="lowcutNote">Removes rumble under 30 Hz</p></div>
+          </div>
+          <div class="row-inline">
+            <label class="switch"><input type="checkbox" id="monoBassOn"><span></span></label>
+            <div class="grow"><h3>Bass in the centre</h3><p>Keeps lows under 120 Hz mono: firmer on phones and big speakers.</p></div>
           </div>
         </section>
 
@@ -149,10 +180,14 @@
             <div class="slider"><label for="cRel">Release</label><input type="range" id="cRel" min="30" max="1000" step="10"><output id="cRelOut"></output></div>
           </div>
           <div class="sliders">
+            <div class="slider"><label for="multi">3-band</label><input type="range" id="multi" min="0" max="100" step="5"><output id="multiOut"></output></div>
             <div class="slider"><label for="sat">Warmth</label><input type="range" id="sat" min="0" max="100" step="1"><output id="satOut"></output></div>
             <div class="slider"><label for="width">Width</label><input type="range" id="width" min="0" max="200" step="5"><output id="widthOut"></output></div>
           </div>
-          <p class="hint">Warmth adds tape-style saturation. Width spreads the stereo image; 100% leaves it as recorded.</p>
+          <p class="hint">3-band holds bass, middle and highs steady on their own. Warmth adds tape-style saturation. Width spreads the stereo image; 100% leaves it as recorded.</p>
+          <div class="slider"><label for="space">Space</label><input type="range" id="space" min="0" max="100" step="5"><output id="spaceOut"></output></div>
+          <div class="seg mini" id="room"><button data-v="booth">Studio</button><button data-v="room">Room</button><button data-v="hall">Hall</button></div>
+          <p class="hint" lang="bn">Space কণ্ঠ বা গানে ঘরের হালকা প্রতিধ্বনি (রিভার্ব) যোগ করে।</p>
         </section>
 
         <section class="panel" aria-labelledby="cleanH">
@@ -168,6 +203,10 @@
             <div class="grow"><h3>Hum removal</h3><p>Mains buzz and its harmonics.</p></div>
           </div>
           <div class="seg" id="humFreq"><button data-v="50">50 Hz <small>BD · IN · EU</small></button><button data-v="60">60 Hz <small>US</small></button></div>
+          <div class="row-inline">
+            <label class="switch"><input type="checkbox" id="clicksOn"><span></span></label>
+            <div class="grow"><h3>Click repair</h3><p>Rebuilds clicks, ticks and mouth snaps.</p></div>
+          </div>
           <div class="row-inline">
             <div class="grow"><h3>Soften harsh voice <span lang="bn">· কর্কশ ভাব নরম</span></h3><p>Tames a scratchy, biting 2–5 kHz edge.</p></div>
           </div>
@@ -206,6 +245,7 @@
           </button>
           <div class="dlbar" id="dlBar" hidden><i id="dlFill"></i></div>
           <p class="fileline" id="fileLine"></p>
+          <div class="final" id="finalReport" hidden><span class="flabel">Final check of the saved file</span><ul id="finalRows"></ul></div>
           <button class="link" id="resetBtn">Reset this mode</button>
         </section>
       </div>
@@ -233,6 +273,8 @@
           <article><h3>তীক্ষ্ণ “স/শ” কমান (ডি-এসার)</h3><p>শুধু যখন “স” বা “শ” বাজে, তখনই উপরের সুর চেপে দেয় — বাকি কণ্ঠ ভোঁতা হয় না।</p></article>
           <article><h3>নয়েজ ও হাম রিমুভ</h3><p>RNNoise দিয়ে ফ্যান, এসি, রাস্তার শব্দ সরায়; ৫০/৬০ হার্জের বিদ্যুতের গুনগুনও কাটে।</p></article>
           <article><h3>এক ক্লিকে Action</h3><p>ফাইল দিন, Action চাপুন — কণ্ঠ না গান, নিজেই বোঝে; তারপর পরিষ্কার বা মাস্টার করে, কী করল তা দেখায়।</p></article>
+          <article><h3>কাটছাঁট, গতি ও সুর</h3><p>অংশ কাটুন, লম্বা চুপ থাকা ছোট করুন, সুর না বদলে গতি বাড়ান-কমান, শুরু-শেষে ফেড দিন। আসল ফাইল অক্ষত থাকে।</p></article>
+          <article><h3>ফাইনাল রিপোর্ট</h3><p>সেভ করার পর লাউডনেস, পিক, মনো চেক আর YouTube/Spotify-এ কেমন বাজবে — সব মেপে দেখায়।</p></article>
           <article><h3>ভয়েস-ওভার স্টাইল</h3><p>Pro voice-over, Conversational, Agent / AI voice, Soften harsh voice, Podcast, Radio — যেমন দরকার।</p></article>
           <article><h3>গান মাস্টারিং</h3><p>টোন, কম্প্রেসর, ওয়ার্মথ, স্টেরিও চওড়া ভাব আর −14 LUFS লাউডনেস — EQ ও কম্প্রেসর গ্রাফে টেনে বদলান।</p></article>
         </div>
@@ -244,6 +286,7 @@
           <li><b>স্টাইল বাছুন</b><span>Voice style: Pro, Conversational, Agent / AI voice, Soften harsh voice ইত্যাদি। Action-এর পরে স্টাইল বদলালে সেই স্টাইলে আবার সেট হয়।</span></li>
           <li><b>শুনে তুলনা করুন</b><span><kbd>B</kbd> চাপলে আসল ↔ পরিষ্কার পাল্টায়; <kbd>Space</kbd> প্লে/পজ, <kbd>L</kbd> লুপ, <kbd>A</kbd> Action।</span></li>
           <li><b>গ্রাফে টেনে ঠিক করুন</b><span>EQ গ্রাফের ডট ডানে-বাঁয়ে = ফ্রিকোয়েন্সি, উপরে-নিচে = বুস্ট/কাট; কম্প্রেসর গ্রাফে বাঁক = থ্রেশহোল্ড, উপরের ডট = রেশিও। ডাবল-ক্লিকে রিসেট।</span></li>
+          <li><b>দরকার হলে কাটছাঁট করুন</b><span>ওয়েভফর্মের নিচে <em>Start here</em> / <em>End here</em> দিয়ে অংশ কাটুন। <em>Edit</em> প্যানেলে লম্বা চুপ থাকা ছোট করা, Speed, Pitch আর Fade। ভুল হলে <kbd>Ctrl</kbd>+<kbd>Z</kbd> বা <em>Undo</em>।</span></li>
           <li><b>ডাউনলোড</b><span>Export-এ লাউডনেস (YouTube/Spotify −14, পডকাস্ট −16), Mono/Stereo আর WAV বা MP3 বেছে <em>Download</em> চাপুন।</span></li>
         </ol>
         <h2>প্রশ্ন ও উত্তর</h2>
@@ -255,6 +298,7 @@
           <details><summary>গান মাস্টারিং কীভাবে করব?</summary><p>Song mastering মোডে গান খুলে Action চাপুন। এটি টোন, কম্প্রেসর, স্টেরিও চওড়া ভাব ও লাউডনেস (YouTube/Spotify-র জন্য −14 LUFS) ঠিক করে; সব গ্রাফে টেনে বদলানো যায়।</p></details>
           <details><summary>Pro, Conversational আর Agent / AI voice স্টাইলের পার্থক্য কী?</summary><p>Pro voice-over: বিজ্ঞাপন, ডকুমেন্টারি, ইউটিউব ভয়েস-ওভারের জন্য, স্পষ্ট আর ভরাট (−14 LUFS)। Conversational: পডকাস্ট, ইন্টারভিউ, ক্লাসের মতো স্বাভাবিক কথার জন্য, হালকা প্রসেসিং (−16 LUFS)। Agent / AI voice: কল-সেন্টার, IVR, চ্যাটবট বা AI এজেন্টের ভয়েসের জন্য — নিচের গুমগুম কমিয়ে কথা পরিষ্কার আর সমান রাখে, ফোন বা ছোট স্পিকারেও বোঝা যায় (−16 LUFS)।</p></details>
           <details><summary>Agent / AI voice স্টাইল কীভাবে ব্যবহার করব?</summary><p>Voice clean মোডে যান, ফাইল খুলুন বা রেকর্ড করুন, Voice style থেকে “Agent / AI voice” বাছুন, তারপর Action চাপুন। Action এই স্টাইল মেনে নয়েজ, টোন আর কম্প্রেসর ঠিক করে। এক্সপোর্টে Mono আর −16 LUFS রাখুন; ফোন লাইনের জন্য WAV 16-bit ভালো।</p></details>
+          <details><summary>নিজের বানানো সাউন্ড কি সেভ করে রাখা যায়?</summary><p>যায়। পছন্দমতো ঠিক করে প্রিসেটের সারিতে “+ Save my sound” চাপুন। পরের ফাইলে এক চাপেই সেটা বসবে। এটা শুধু আপনার ডিভাইসেই থাকে।</p></details>
           <details><summary>Action-এর পরে নিজে বদলাতে পারব?</summary><p>হ্যাঁ। EQ গ্রাফের নম্বর দেওয়া ডট টেনে ফ্রিকোয়েন্সি ও বুস্ট/কাট বদলান, কম্প্রেসর গ্রাফে বাঁক আর উপরের ডট টানুন, স্লাইডারও আছে। পছন্দ না হলে “Undo action”। B চাপলে আসল আর পরিষ্কার করা শব্দ পাল্টাপাল্টি শোনা যায়।</p></details>
         </div>
         <div class="agents" lang="en">

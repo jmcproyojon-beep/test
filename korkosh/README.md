@@ -98,6 +98,7 @@ export: the same chain rendered offline → loudness normalise + true-peak limit
 | `js/app.js` | Loading, live graph, A/B, meters and spectrum, controls, recording, export |
 | `js/engine.js` | The mastering chain and presets, shared by live play and offline export |
 | `js/worker.js` | Cleaning, loudness measurement and normalising |
+| `js/edit.js` | Cuts, pause shortening, speed and pitch, fades, click repair, final report |
 | `js/mp3worker.js` | MP3 encoding |
 | `js/dsp.js` | Audio maths: filters, RNNoise wrapper, BS.1770 loudness, true-peak limiter, WAV writer |
 | `vendor/rnnoise/` | `@shiguredo/rnnoise-wasm` 2025.1.5 (Apache-2.0; RNNoise is BSD) |

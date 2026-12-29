@@ -245,13 +245,17 @@ export const autoSettings = (a, base, presets) => {
     report.push({ k: 'width', t: `Width ${width}%`, d: a.sideRatio < 0.12 ? 'narrow mix opened up' : a.sideRatio > 0.6 ? 'very wide mix narrowed for mono safety' : 'gentle widening' });
   }
 
+  // 3-band balance and bass
+  const multi = style.multi || 0, monoBass = kind === 'song' && a.channels === 2;
+  if (multi) report.push({ k: 'multi', t: `3-band balance ${multi}%`, d: monoBass ? 'bass, middle and highs held steady separately; bass kept in the centre' : 'bass, middle and highs held steady separately' });
+
   const target = style.target;
   report.push({ k: 'loud', t: `Loudness ${target} LUFS`, d: `true-peak limited to ${base.ceiling} dB` });
 
   return {
     kind, styleId, report,
     settings: {
-      preset: styleId, eq, eqF: EQ_BANDS.map((b) => b.f), comp, sat: style.sat, width, target, deess, smooth,
+      preset: styleId, eq, eqF: EQ_BANDS.map((b) => b.f), comp, sat: style.sat, multi, monoBass, width, target, deess, smooth,
       lowcut: true, noise, strength, hum, humHz: a.hum || base.humHz || 50,
       channels: kind === 'voice' ? 'mono' : a.channels === 2 ? 'stereo' : 'mono',
     },

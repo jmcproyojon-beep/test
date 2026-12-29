@@ -110,6 +110,16 @@ export const integratedLufs = (channels) => {
   return L(mean(kept));
 };
 
+// K-weighted energy of every 100 ms, summed over the channels.
+export const kEnergy = (channels) => {
+  const hop = 0.1 * SR, out = new Float64Array(Math.floor(channels[0].length / hop));
+  for (const ch of channels) {
+    const k = applyBiquad(applyBiquad(ch, K_SHELF), K_HPF);
+    for (let b = 0; b < out.length; b++) { let e = 0; for (let i = b * hop; i < (b + 1) * hop; i++) e += k[i] * k[i]; out[b] += e / hop; }
+  }
+  return out;
+};
+
 export const gain = (channels, db) => {
   const g = 10 ** (db / 20);
   return channels.map((ch) => ch.map((v) => v * g));

@@ -2,7 +2,8 @@
 // and exports exactly what you hear, normalised to the loudness target.
 
 import { SR, downmix, encodeWav } from './dsp.js';
-import { Chain, EQ_BANDS, PRESETS, renderOffline } from './engine.js';
+import { Chain, EQ_BANDS, PRESETS, ROOMS, renderOffline } from './engine.js';
+import { defaultEdits, fadeGain, toFileTime } from './edit.js';
 import { autoSettings, SPEC_POINTS, specFreq } from './analyse.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,14 +19,16 @@ const store = {
 };
 const SETTINGS_KEY = 'korkosh.v2';
 const THEME_KEY = 'korkosh.theme';
+const MINE_KEY = 'korkosh.mine';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], eqF: EQ_BANDS.map((b) => b.f), comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target, deess: p.deess || 0, smooth: p.smooth || 0 }; };
+const presetValues = (mode, id) => { const p = PRESETS[mode][id]; return { eq: [...p.eq], eqF: EQ_BANDS.map((b) => b.f), comp: { ...p.comp }, sat: p.sat, width: p.width, target: p.target, deess: p.deess || 0, smooth: p.smooth || 0, multi: p.multi || 0 }; };
 const modeDefaults = (mode) => {
   const preset = mode === 'song' ? 'balanced' : 'pro';
   return {
     mode, preset, ...presetValues(mode, preset),
     lowcut: true, noise: mode === 'voice', strength: 85, hum: mode === 'voice', humHz: 50,
+    clicks: false, space: 0, room: mode === 'voice' ? 'booth' : 'room', monoBass: false,
     ceiling: -1, channels: mode === 'song' ? 'stereo' : 'mono', format: 'wav24',
   };
 };
@@ -43,13 +46,18 @@ const save = () => store.set(SETTINGS_KEY, JSON.stringify(all));
 // ---------- app state ----------
 const app = {
   name: '', isVideo: false, videoDur: 0,
-  original: null,      // Float32Array[] at 48 kHz
+  raw: null,           // the opened file, Float32Array[] at 48 kHz
+  original: null,      // raw after timeline edits (cuts, pauses, speed, pitch)
+  kept: [], speed: 1, editVersion: 0, markA: null, markB: null,
   source: null,        // what feeds the chain: original, or cleaned when noise/hum removal is on
   cleanKey: '', cleanVersion: 0,
   lufsOrig: NaN, gainDb: 0, analysisVersion: 0,
   inspect: null, inspectVersion: 0, // what the analysis found (voice or music, noise, hum, spectrum)
   exporting: false,
 };
+
+// Timeline edits and fades belong to the open file, not to a preset.
+let E = defaultEdits();
 
 // ---------- worker pools ----------
 const POOL = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
@@ -101,7 +109,7 @@ const work = new Set();
 const setWork = (key, label) => { if (label) work.add(`${key}:${label}`); else for (const w of [...work]) if (w.startsWith(key + ':')) work.delete(w); const b = $('workBadge'); const last = [...work].pop(); b.hidden = !last; if (last) b.textContent = last.split(':')[1]; };
 
 // ---------- live audio graph ----------
-let ctx = null, chain, gProc, gOrig, master, anL, anR, kL, kR, anSpec;
+let ctx = null, chain, gFade, gProc, gOrig, master, anL, anR, kL, kR, anSpec;
 let bufOrig = null, bufSrc = null, srcOrig = null, srcProc = null;
 let startAt = 0, offset = 0, playing = false, looping = false, ab = 'after', raf = 0;
 
@@ -110,7 +118,8 @@ const ensureCtx = () => {
   try { ctx = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); } catch { ctx = new AudioContext(); }
   chain = new Chain(ctx);
   gProc = ctx.createGain(); gOrig = ctx.createGain(); master = ctx.createGain();
-  chain.connect(gProc); gProc.connect(master); gOrig.connect(master); master.connect(ctx.destination);
+  gFade = ctx.createGain();
+  chain.connect(gFade); gFade.connect(gProc); gProc.connect(master); gOrig.connect(master); master.connect(ctx.destination);
   const split = ctx.createChannelSplitter(2);
   master.connect(split);
   const analyser = (size, smooth = 0) => { const a = ctx.createAnalyser(); a.fftSize = size; a.smoothingTimeConstant = smooth; return a; };
@@ -141,11 +150,28 @@ const buildBuffers = () => {
   if (playing) restartAt(now());
 };
 
+const marks = () => (app.markA !== null && app.markB !== null && app.markB - app.markA > 0.05 ? [app.markA, app.markB] : null);
+const loopRange = () => marks() || [0, duration()]; // Loop repeats the marked part, or everything
+// Fades follow the playhead on the audio clock. A loop plays without them.
+const scheduleFades = (when, from) => {
+  const g = gFade.gain, d = duration();
+  g.cancelScheduledValues(0);
+  if (looping || (!E.fadeIn && !E.fadeOut)) { g.setValueAtTime(1, ctx.currentTime); return; }
+  const curve = (a, b) => {
+    if (b - a < 0.02) return;
+    g.setValueCurveAtTime(Float32Array.from({ length: 64 }, (_, i) => fadeGain(a + ((b - a) * i) / 63, d, E.fadeIn, E.fadeOut)), when + a - from, b - a);
+  };
+  g.setValueAtTime(fadeGain(from, d, E.fadeIn, E.fadeOut), ctx.currentTime);
+  const outAt = Math.max(0, d - E.fadeOut), inEnd = Math.min(E.fadeIn, outAt);
+  curve(from, inEnd); curve(Math.max(from, outAt), d - 0.001);
+};
+
 const now = () => {
   if (!playing) return offset;
   const t = ctx.currentTime - startAt;
-  const d = duration();
-  return looping ? ((t % d) + d) % d : Math.min(t, d);
+  if (!looping) return Math.max(0, Math.min(t, duration()));
+  const [a, b] = loopRange();
+  return t < b ? Math.max(0, t) : a + ((t - a) % (b - a));
 };
 const matchGain = () => ($('match').checked && Number.isFinite(app.lufsOrig) ? 10 ** ((S.target - app.lufsOrig) / 20) : 1);
 const applyAB = (ramp = true) => {
@@ -161,12 +187,15 @@ const restartAt = (t) => { stopSources(); offset = t; playing = false; startSour
 const startSources = () => {
   const d = duration();
   if (offset >= d - 0.02 && !looping) offset = 0;
+  const [loopA, loopB] = loopRange();
+  if (looping && (offset < loopA || offset >= loopB)) offset = loopA;
   srcOrig = ctx.createBufferSource(); srcOrig.buffer = bufOrig; srcOrig.connect(gOrig);
   srcProc = ctx.createBufferSource(); srcProc.buffer = bufSrc; srcProc.connect(chain.input);
-  for (const s of [srcOrig, srcProc]) { s.loop = looping; s.loopStart = 0; s.loopEnd = d; }
+  for (const s of [srcOrig, srcProc]) { s.loop = looping; s.loopStart = loopA; s.loopEnd = loopB; }
   srcProc.onended = () => { if (playing && !looping) { pause(); offset = 0; draw(); } };
   const when = ctx.currentTime + 0.02;
   srcOrig.start(when, offset); srcProc.start(when, offset);
+  scheduleFades(when, offset);
   startAt = when - offset;
   playing = true;
   const video = $('video');
@@ -206,7 +235,7 @@ const liveApply = () => {
   requestAnimationFrame(() => { applyQueued = false; if (chain) chain.apply(S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig }); applyAB(); drawEq(); drawComp(); renderChain(); });
 };
 const changed = ({ analysis = true, clean = false } = {}) => {
-  save(); liveApply(); updateExportLine();
+  save(); liveApply(); updateExportLine(); remember();
   if (clean) scheduleClean();
   if (analysis) scheduleAnalysis();
 };
@@ -242,14 +271,14 @@ const runAnalysis = async () => {
 
 // ---------- cleaning (noise / hum) ----------
 let cleanTimer = 0;
-const cleanKeyOf = () => JSON.stringify([S.noise && S.strength, S.hum && S.humHz]);
+const cleanKeyOf = () => JSON.stringify([S.noise && S.strength, S.hum && S.humHz, S.clicks]);
 const scheduleClean = () => { clearTimeout(cleanTimer); cleanTimer = setTimeout(runClean, 350); };
 const runClean = async () => {
   if (!app.original) return;
   const key = cleanKeyOf();
   if (key === app.cleanKey) return;
   const v = ++app.cleanVersion;
-  if (!S.noise && !S.hum) {
+  if (!S.noise && !S.hum && !S.clicks) {
     app.source = app.original; app.cleanKey = key; buildBuffers(); scheduleAnalysis();
     $('cleanState').textContent = 'Off: you hear the file as it is.';
     return;
@@ -260,7 +289,7 @@ const runClean = async () => {
     for (let start = 0; start < len; start += CHUNK) {
       const s0 = Math.max(0, start - PREROLL);
       const samples = ch.slice(s0, Math.min(len, start + CHUNK));
-      jobs.push({ msg: { type: 'chunk', samples, preroll: start - s0, hum: S.hum ? S.humHz : 0, lowcut: false, noise: S.noise, strength: S.strength / 100 }, transfer: [samples.buffer] });
+      jobs.push({ msg: { type: 'chunk', samples, preroll: start - s0, clicks: S.clicks, hum: S.hum ? S.humHz : 0, lowcut: false, noise: S.noise, strength: S.strength / 100 }, transfer: [samples.buffer] });
     }
   });
   let done = 0;
@@ -292,9 +321,9 @@ const decode = async (arrayBuffer) => {
 
 const setOriginal = async (channels, name, videoFile = null) => {
   pause(); offset = 0;
-  app.original = channels; app.source = channels; app.name = name;
+  app.raw = channels; app.name = name; E = defaultEdits(); app.editVersion++;
+  useTimeline(channels, [[0, channels[0].length]], 1);
   $('quickbar').hidden = false; document.body.classList.add('has-audio');
-  app.cleanKey = S.noise || S.hum ? '' : cleanKeyOf();
   app.lufsOrig = NaN; app.gainDb = 0;
   app.isVideo = Boolean(videoFile);
   const video = $('video');
@@ -302,21 +331,117 @@ const setOriginal = async (channels, name, videoFile = null) => {
   else { video.removeAttribute('src'); video.hidden = true; app.videoDur = 0; }
   $('empty').hidden = true;
   $('tDur').textContent = fmt(duration());
-  peaks.key = '';
+  $('finalReport').hidden = true;
   for (const id of ['play', 'stop', 'loop']) $(id).disabled = false;
   for (const b of $('ab').querySelectorAll('button')) b.disabled = false;
   $('download').disabled = false;
   setAB('after');
+  syncEdit(); restartHistory();
   buildBuffers();
   updateExportLine();
   draw();
   const ch = channels.length === 1 ? 'mono' : 'stereo';
   setStatus(`Ready to play · ${fmt(duration())} · ${ch} · ${name}`, 'ok');
   // Measure the original (for fair A/B) and start cleaning / loudness matching in the background.
-  call(workers[0], { type: 'lufs', channels }).then(({ lufs }) => { app.lufsOrig = lufs; liveApply(); applyAB(); setStatus(`Ready · ${fmt(duration())} · ${ch} · original ${num(lufs)} LUFS → target ${num(S.target, 0)} LUFS`, 'ok'); }).catch(() => {});
+  const v = app.editVersion;
+  call(workers[0], { type: 'lufs', channels }).then(({ lufs }) => { if (v !== app.editVersion) return; app.lufsOrig = lufs; liveApply(); applyAB(); setStatus(`Ready · ${fmt(duration())} · ${ch} · original ${num(lufs)} LUFS → target ${num(S.target, 0)} LUFS`, 'ok'); }).catch(() => {});
   scheduleClean();
   scheduleAnalysis();
   inspectAudio(channels);
+};
+
+// Swaps in a new timeline (a new file, or the same file cut, stretched…) and drops work meant for the old one.
+const useTimeline = (channels, kept, speed) => {
+  app.original = channels; app.source = channels; app.kept = kept; app.speed = speed;
+  app.markA = app.markB = null;
+  app.cleanVersion++; app.analysisVersion++; setWork('clean'); setWork('an');
+  app.cleanKey = S.noise || S.hum || S.clicks ? '' : cleanKeyOf();
+  peaks.key = '';
+};
+
+// ---------- timeline edits ----------
+const isEdited = () => Boolean(E.cuts.length || E.pause || E.speed !== 1 || E.pitch);
+let editTimer = 0;
+const scheduleEdit = () => { syncEdit(); remember(); clearTimeout(editTimer); editTimer = setTimeout(runEdit, 250); };
+const runEdit = async () => {
+  if (!app.raw) return;
+  const v = ++app.editVersion, e = clone(E);
+  setWork('edit', 'Editing…');
+  try {
+    const res = isEdited() ? await call(workers[workers.length - 1], { type: 'edit', channels: app.raw, edits: e }) : { channels: app.raw, kept: [[0, app.raw[0].length]] };
+    if (v !== app.editVersion) return;
+    const at = now(), was = playing;
+    pause();
+    useTimeline(res.channels, res.kept, e.speed);
+    offset = at < duration() ? at : 0;
+    buildBuffers();
+    $('tDur').textContent = fmt(duration());
+    if (was) play();
+    syncEdit(); updateExportLine(); draw();
+    const saved = app.raw[0].length / SR - duration();
+    setStatus(`Edited · now ${fmt(duration())}${Math.abs(saved) > 0.05 ? ` (${saved > 0 ? `${saved.toFixed(1)} s shorter` : `${(-saved).toFixed(1)} s longer`})` : ''} · the opened file is untouched`, 'ok');
+    call(workers[0], { type: 'lufs', channels: res.channels }).then(({ lufs }) => { if (v !== app.editVersion) return; app.lufsOrig = lufs; liveApply(); }).catch(() => {});
+    scheduleClean(); scheduleAnalysis();
+  } catch (err) {
+    if (v === app.editVersion) setStatus(`This edit did not work: ${err.message}`, 'err');
+  } finally {
+    if (v === app.editVersion) setWork('edit');
+  }
+};
+const setMark = (which) => {
+  const t = now();
+  if (which === 'A') { app.markA = t; if (app.markB !== null && app.markB <= t) app.markB = null; }
+  else { app.markB = t; if (app.markA === null) app.markA = 0; if (app.markA >= t) app.markA = null; }
+  if (playing && looping) restartAt(now());
+  syncEdit(); draw();
+};
+const cutMarked = (keep) => {
+  const m = marks(); if (!m) return;
+  const [a, b] = m.map((t) => toFileTime(t, app.kept, app.speed)), end = app.raw[0].length / SR;
+  const whole = m[0] <= 0.05 && m[1] >= duration() - 0.05;
+  if (whole) { setStatus(keep ? 'The whole file is marked, so nothing changes.' : 'The whole file is marked. Mark a smaller part to cut.', 'err'); return; }
+  if (keep) E.cuts.push([0, a], [b, end]); else E.cuts.push([a, b]);
+  scheduleEdit();
+};
+const syncEdit = () => {
+  const m = marks(), locked = !app.raw || app.isVideo;
+  $('markLabel').textContent = app.markA === null && app.markB === null ? 'Nothing marked' : `${app.markA === null ? '…' : fmt(app.markA)} → ${app.markB === null ? '…' : fmt(app.markB)}`;
+  $('markA').disabled = $('markB').disabled = !app.raw;
+  $('keepBtn').disabled = $('cutBtn').disabled = !m || locked;
+  $('clearMarks').disabled = app.markA === null && app.markB === null;
+  setSeg('pause', E.pause);
+  for (const b of $('pause').querySelectorAll('button')) b.disabled = locked;
+  $('speed').value = Math.round(E.speed * 100); $('speedOut').textContent = `${Math.round(E.speed * 100)}%`; $('speed').disabled = locked;
+  $('pitch').value = E.pitch; $('pitchOut').textContent = E.pitch ? `${fmtDb(E.pitch)} st` : '0'; $('pitch').disabled = !app.raw;
+  for (const k of ['fadeIn', 'fadeOut']) { $(k).value = E[k]; $(`${k}Out`).textContent = E[k] ? `${E[k]} s` : 'off'; $(k).disabled = !app.raw; }
+  $('editReset').disabled = !(isEdited() || E.fadeIn || E.fadeOut);
+  $('editNote').hidden = !app.isVideo;
+  renderChain();
+};
+
+// ---------- undo / redo ----------
+const hist = { list: [], i: -1, timer: 0 };
+const snapshot = () => JSON.stringify({ all, E });
+const syncHistory = () => { $('undoBtn').disabled = hist.i <= 0; $('redoBtn').disabled = hist.i >= hist.list.length - 1; };
+const restartHistory = () => { clearTimeout(hist.timer); hist.list = [snapshot()]; hist.i = 0; syncHistory(); };
+const commitHistory = () => {
+  clearTimeout(hist.timer);
+  const s = snapshot();
+  if (s === hist.list[hist.i]) return;
+  hist.list = [...hist.list.slice(0, hist.i + 1), s].slice(-60); hist.i = hist.list.length - 1;
+  syncHistory();
+};
+const remember = () => { clearTimeout(hist.timer); hist.timer = setTimeout(commitHistory, 350); }; // one step per gesture, not per pixel
+const stepHistory = (d) => {
+  commitHistory();
+  if (!hist.list[hist.i + d]) return;
+  hist.i += d;
+  const was = JSON.stringify([E.cuts, E.pause, E.speed, E.pitch]), s = JSON.parse(hist.list[hist.i]);
+  Object.assign(all, s.all); S = all[all.mode]; E = s.E;
+  syncUI(); changed({ clean: true }); setAB(ab);
+  if (app.raw && was !== JSON.stringify([E.cuts, E.pause, E.speed, E.pitch])) scheduleEdit();
+  else if (playing) restartAt(now());
+  syncHistory(); draw();
 };
 
 // Listens to the file once (voice or music, noise, hum, tone, dynamics) so Action can set everything.
@@ -339,7 +464,7 @@ const renderAction = () => {
     : a.kind === 'voice' ? 'Voice found · press to auto clean & polish' : 'Music found · press to auto master';
 };
 const renderReport = (res) => {
-  const icon = { soft: '〰', deess: 'ʃ', detect: '◉', clean: '✧', hum: '∿', eq: '≋', comp: '◢', width: '↔', loud: '▲' };
+  const icon = { soft: '〰', deess: 'ʃ', detect: '◉', clean: '✧', hum: '∿', eq: '≋', comp: '◢', width: '↔', loud: '▲', multi: '☰' };
   $('report').innerHTML = res.report.map((r) => `<li data-k="${r.k}"><i>${icon[r.k] || '•'}</i><b>${r.t}</b><span>${r.d}</span></li>`).join('');
 };
 const runAction = (styleId) => {
@@ -366,14 +491,18 @@ const undoAction = () => {
 // ---------- signal chain map ----------
 const renderChain = () => {
   const eqOn = S.eq.some((v) => v);
+  const edits = [E.cuts.length && 'cut', E.pause && 'pauses', E.speed !== 1 && `${Math.round(E.speed * 100)}%`, E.pitch && `${fmtDb(E.pitch)} st`, (E.fadeIn || E.fadeOut) && 'fade'].filter(Boolean);
   const nodes = [
-    ['Clean', S.noise || S.hum, [S.noise && `AI ${S.strength}%`, S.hum && `hum ${S.humHz} Hz`].filter(Boolean).join(' · ') || 'off', 'cleanH'],
+    ['Edit', edits.length > 0, edits.join(' · ') || 'as opened', 'editH'],
+    ['Clean', S.noise || S.hum || S.clicks, [S.noise && `AI ${S.strength}%`, S.hum && `hum ${S.humHz} Hz`, S.clicks && 'clicks'].filter(Boolean).join(' · ') || 'off', 'cleanH'],
     ['Low cut', S.lowcut, S.lowcut ? `${S.mode === 'voice' ? 80 : 30} Hz` : 'off', 'eqH'],
     ['EQ', eqOn, eqOn ? S.eq.map((v) => fmtDb(v)).join(' ') : 'flat', 'eqH'],
     ['Soften', (S.smooth || 0) > 0 || (S.deess || 0) > 0, `soft ${S.smooth || 0}% · de-ess ${S.deess || 0}%`, 'cleanH'],
+    ['3-band', S.multi > 0, S.multi ? `${S.multi}%` : 'off', 'dynH'],
     ['Compressor', S.comp.on, S.comp.on ? `${S.comp.ratio}:1 at ${num(S.comp.threshold, 0)}` : 'off', 'dynH'],
     ['Warmth', S.sat > 0, `${S.sat}%`, 'dynH'],
-    ['Width', S.width !== 100, `${S.width}%`, 'dynH'],
+    ['Space', S.space > 0, S.space ? `${ROOMS[S.room]?.label} ${S.space}%` : 'off', 'dynH'],
+    ['Width', S.width !== 100 || S.monoBass, `${S.width}%${S.monoBass ? ' · mono bass' : ''}`, 'dynH'],
     ['Loudness', true, `${num(S.target, 0)} LUFS`, 'exportH'],
     ['Limiter', true, `${num(S.ceiling, 0)} dBTP`, 'exportH'],
   ];
@@ -419,10 +548,11 @@ const drawWave = () => {
   const mid = h / 2, amp = h / 2 - 8 * dpr;
   const total = duration(), px = total ? (now() / total) * w : 0;
   const played = ab === 'after' ? css('--wave-after') : css('--screen-ink');
+  const fades = ab === 'after' && (E.fadeIn || E.fadeOut);
   const grad = g.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, played); grad.addColorStop(0.5, played); grad.addColorStop(1, played);
   for (let x = 0; x < w; x += 1) {
-    const y = Math.max(1, peaks.data[x] * amp);
+    const y = Math.max(1, peaks.data[x] * amp * (fades ? fadeGain((x / w) * total, total, E.fadeIn, E.fadeOut) : 1));
     g.fillStyle = x <= px ? grad : css('--wave-before');
     g.globalAlpha = x <= px ? 1 : 0.9;
     g.fillRect(x, mid - y, 1, 2 * y);
@@ -434,6 +564,13 @@ const drawWave = () => {
   const every = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pxPerSec >= 22) || 1200;
   const labelEvery = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200].find((s) => s % every === 0 && s * pxPerSec >= 52) || every;
   for (let t = every; t < total; t += every) { const x = (t / total) * w; g.fillRect(x, h - 6 * dpr, 1, 6 * dpr); if (t % labelEvery === 0) g.fillText(fmt(t).replace(/\.\d$/, ''), x + 3 * dpr, h - 4 * dpr); }
+  if (app.markA !== null || app.markB !== null) {
+    const a = app.markA === null ? null : (app.markA / total) * w, b = app.markB === null ? null : (app.markB / total) * w;
+    g.fillStyle = css('--amber');
+    if (a !== null && b !== null) { g.globalAlpha = 0.2; g.fillRect(a, 0, b - a, h); g.globalAlpha = 1; }
+    if (a !== null) { g.fillRect(a, 0, 2 * dpr, h); g.fillRect(a, 0, 8 * dpr, 4 * dpr); }
+    if (b !== null) { g.fillRect(b - 2 * dpr, 0, 2 * dpr, h); g.fillRect(b - 8 * dpr, 0, 8 * dpr, 4 * dpr); }
+  }
   g.fillStyle = '#ffffff'; g.shadowColor = played; g.shadowBlur = 10 * dpr;
   g.fillRect(Math.round(px), 0, Math.max(2, 2 * dpr), h);
   g.shadowBlur = 0;
@@ -705,16 +842,36 @@ const updateExportLine = () => {
 };
 const dlProgress = (frac, label) => { $('dlBar').hidden = frac === null; if (frac !== null) $('dlFill').style.width = `${Math.round(frac * 100)}%`; if (label) $('dlLabel').textContent = label; };
 
+// What the saved file measures, and what the big services will do with it.
+const renderFinal = (fin) => {
+  const turn = (ref) => { const d = fin.lufs - ref; return d > 0.5 ? `turned down ${d.toFixed(1)} dB` : d < -1 ? `${(-d).toFixed(1)} dB under its level` : 'plays at full level'; };
+  const mono = fin.out.length === 1 ? 'mono file' : fin.correlation > 0.3 ? 'safe on one speaker' : fin.correlation > 0 ? 'very wide; check on a phone' : 'parts vanish on one speaker; lower Width';
+  const rows = [
+    ['Loudness', `${num(fin.lufs)} LUFS`, `target ${num(S.target, 0)}`, Math.abs(fin.lufs - S.target) < 1],
+    ['True peak', `${num(fin.truePeak)} dBTP`, `limit ${num(S.ceiling, 0)}`, fin.truePeak <= S.ceiling + 0.1],
+    ['Loudness range', Number.isFinite(fin.lra) ? `${num(fin.lra)} LU` : '—', fin.lra < 3 ? 'very even' : fin.lra < 10 ? 'natural' : 'wide, quiet parts may get lost', true],
+    ['Punch', `${num(fin.truePeak - fin.lufs)} dB`, fin.truePeak - fin.lufs < 7 ? 'heavily squeezed' : 'peaks stand out well', fin.truePeak - fin.lufs >= 7],
+    ['Mono check', fin.out.length === 1 ? '—' : num(fin.correlation, 2), mono, fin.out.length === 1 || fin.correlation > 0],
+    ['YouTube · Spotify', '−14 LUFS', turn(-14), true],
+    ['Apple Music', '−16 LUFS', turn(-16), true],
+  ];
+  $('finalRows').innerHTML = rows.map(([t, v, d, ok]) => `<li class="${ok ? 'ok' : 'look'}"><b>${t}</b><em>${v}</em><span>${d}</span></li>`).join('');
+  $('finalReport').hidden = false;
+};
+
 const exportFile = async () => {
   if (!app.source || app.exporting) return;
   app.exporting = true; $('download').disabled = true;
   try {
     dlProgress(0.1, 'Mastering…');
-    let out = await renderOffline(app.source, SR, S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig, limiter: true });
+    // a room's echo gets time to ring out after the last sound
+    const tail = S.space > 0 && !app.isVideo && !E.fadeOut ? Math.round((ROOMS[S.room]?.secs || 1) * SR) : 0;
+    const source = tail ? app.source.map((c) => { const p = new Float32Array(c.length + tail); p.set(c); return p; }) : app.source;
+    let out = await renderOffline(source, SR, S, { loudnessGainDb: app.gainDb, inputLufs: app.lufsOrig, limiter: true });
     if (S.channels === 'mono') out = downmix(out);
     if (app.isVideo && app.videoDur) { const n = Math.round(app.videoDur * SR); out = out.map((c) => { const r = new Float32Array(n); r.set(c.subarray(0, n)); return r; }); }
     dlProgress(0.45, 'Setting loudness…');
-    const fin = await call(workers[0], { type: 'normalise', channels: out, target: S.target, ceiling: S.ceiling }, out.map((c) => c.buffer));
+    const fin = await call(workers[0], { type: 'normalise', channels: out, target: S.target, ceiling: S.ceiling, fadeIn: E.fadeIn, fadeOut: E.fadeOut }, out.map((c) => c.buffer));
     let blob;
     if (S.format === 'mp3') {
       dlProgress(0.6, 'Encoding MP3…');
@@ -732,11 +889,30 @@ const exportFile = async () => {
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 15000);
     setStatus(`Saved ${a.download} · ${(blob.size / 1048576).toFixed(1)} MB · ${num(fin.lufs)} LUFS · true peak ${num(fin.truePeak)} dBTP`, 'ok');
+    renderFinal(fin);
   } catch (err) {
     setStatus(`Export failed: ${err.message}`, 'err');
   } finally {
     app.exporting = false; $('download').disabled = !app.original; dlProgress(null); updateExportLine();
   }
+};
+
+// ---------- your own presets ----------
+const SOUND = ['eq', 'eqF', 'comp', 'sat', 'width', 'target', 'deess', 'smooth', 'multi', 'space', 'room', 'monoBass', 'lowcut'];
+const mine = (() => { try { const m = JSON.parse(store.get(MINE_KEY)); return { song: m.song || [], voice: m.voice || [] }; } catch { return { song: [], voice: [] }; } })();
+const saveMine = () => {
+  const name = (prompt('এই সাউন্ডের একটা নাম দিন · Name this sound') || '').trim().slice(0, 28);
+  if (!name) return;
+  const list = mine[S.mode].filter((p) => p.name !== name);
+  list.push({ name, sound: clone(Object.fromEntries(SOUND.map((k) => [k, S[k]]))) });
+  mine[S.mode] = list.slice(-12); store.set(MINE_KEY, JSON.stringify(mine));
+  S.preset = `mine:${name}`; save(); renderPresets(); setStatus(`“${name}” saved on this device.`, 'ok');
+};
+const dropMine = (name) => {
+  if (!confirm(`“${name}” মুছে ফেলবেন? · Delete it?`)) return;
+  mine[S.mode] = mine[S.mode].filter((p) => p.name !== name); store.set(MINE_KEY, JSON.stringify(mine));
+  if (S.preset === `mine:${name}`) S.preset = 'custom';
+  save(); renderPresets();
 };
 
 // ---------- controls ----------
@@ -755,6 +931,15 @@ const renderPresets = () => {
     b.textContent = p.label; b.dataset.id = id; b.setAttribute('aria-pressed', String(S.preset === id));
     $('presets').append(b);
   }
+  for (const { name } of mine[S.mode]) {
+    const b = document.createElement('button'), x = document.createElement('i');
+    b.className = 'mine'; b.textContent = name; b.dataset.id = `mine:${name}`; b.setAttribute('aria-pressed', String(S.preset === `mine:${name}`));
+    x.textContent = '✕'; x.title = 'Delete'; x.dataset.drop = name; b.append(x);
+    $('presets').append(b);
+  }
+  const add = document.createElement('button');
+  add.className = 'add'; add.dataset.id = 'add'; add.textContent = '+ Save my sound';
+  $('presets').append(add);
 };
 const buildEqBands = () => {
   $('eqBands').innerHTML = EQ_BANDS.map((b, i) => `<div class="band"><b id="eqv${i}">0</b><input type="range" id="eq${i}" min="-12" max="12" step="0.5" aria-label="${b.label} (dB)"><span>${b.label}</span><small id="eqf${i}">${fmtHz(b.f)}</small></div>`).join('');
@@ -774,13 +959,16 @@ const syncUI = () => {
   $('sat').value = S.sat; $('satOut').textContent = `${S.sat}%`;
   $('width').value = S.width; $('widthOut').textContent = `${S.width}%`;
   for (const k of ['deess', 'smooth']) { $(k).value = S[k] || 0; $(`${k}Out`).textContent = `${S[k] || 0}%`; }
+  $('multi').value = S.multi; $('multiOut').textContent = `${S.multi}%`;
+  $('space').value = S.space; $('spaceOut').textContent = `${S.space}%`; setSeg('room', S.room); $('room').classList.toggle('off', !S.space);
+  $('monoBassOn').checked = S.monoBass; $('clicksOn').checked = S.clicks;
   $('noiseOn').checked = S.noise; $('strength').value = S.strength; $('strengthOut').textContent = `${S.strength}%`;
   $('strengthRow').classList.toggle('off', !S.noise);
   $('noiseWarn').hidden = !(S.noise && S.mode === 'song');
   $('humOn').checked = S.hum; setSeg('humFreq', S.humHz); $('humFreq').classList.toggle('off', !S.hum);
   setSeg('target', S.target); setSeg('ceiling', S.ceiling); setSeg('channels', S.channels); setSeg('format', S.format);
   updateExportLine();
-  drawEq(); drawComp(); renderChain(); renderAction();
+  drawEq(); drawComp(); renderAction(); syncEdit();
 };
 const markCustom = () => { S.preset = 'custom'; for (const b of $('presets').querySelectorAll('button')) b.setAttribute('aria-pressed', 'false'); };
 
@@ -820,6 +1008,13 @@ const bind = () => {
   $('presets').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.id === 'auto') { runAction(); return; }
+    if (b.dataset.id === 'add') { saveMine(); return; }
+    if (e.target.dataset.drop) { dropMine(e.target.dataset.drop); return; }
+    if (b.dataset.id.startsWith('mine:')) {
+      const own = mine[S.mode].find((p) => `mine:${p.name}` === b.dataset.id);
+      if (own) { Object.assign(S, clone(own.sound), { preset: b.dataset.id }); syncUI(); changed(); }
+      return;
+    }
     // After Action, choosing a style re-runs the automatic settings in that style.
     if (S.preset === 'auto' && app.inspect && app.inspect.kind === S.mode) { runAction(b.dataset.id); return; }
     Object.assign(S, presetValues(S.mode, b.dataset.id), { preset: b.dataset.id });
@@ -866,6 +1061,30 @@ const bind = () => {
   slider('width', 'widthOut', (v) => { S.width = v; }, (v) => `${v}%`);
   $('cRatio').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.comp.ratio = Number(b.dataset.v); setSeg('cRatio', S.comp.ratio); $('cRatioOut').textContent = `${S.comp.ratio}:1`; markCustom(); changed(); });
 
+  slider('multi', 'multiOut', (v) => { S.multi = v; }, (v) => `${v}%`);
+  slider('space', 'spaceOut', (v) => { S.space = v; $('room').classList.toggle('off', !v); }, (v) => `${v}%`);
+  $('room').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.room = b.dataset.v; if (!S.space) S.space = 25; markCustom(); syncUI(); changed(); });
+  $('monoBassOn').addEventListener('change', (e) => { S.monoBass = e.target.checked; markCustom(); changed(); });
+  $('clicksOn').addEventListener('change', (e) => { S.clicks = e.target.checked; changed({ clean: true }); });
+
+  $('markA').addEventListener('click', () => setMark('A'));
+  $('markB').addEventListener('click', () => setMark('B'));
+  $('keepBtn').addEventListener('click', () => cutMarked(true));
+  $('cutBtn').addEventListener('click', () => cutMarked(false));
+  $('clearMarks').addEventListener('click', () => { app.markA = app.markB = null; if (playing && looping) restartAt(now()); syncEdit(); draw(); });
+  $('pause').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.pause = Number(b.dataset.v); scheduleEdit(); });
+  $('speed').addEventListener('input', (e) => { $('speedOut').textContent = `${e.target.value}%`; });
+  $('speed').addEventListener('change', (e) => { E.speed = Number(e.target.value) / 100; scheduleEdit(); });
+  $('pitch').addEventListener('input', (e) => { $('pitchOut').textContent = `${fmtDb(Number(e.target.value))} st`; });
+  $('pitch').addEventListener('change', (e) => { E.pitch = Number(e.target.value); scheduleEdit(); });
+  for (const k of ['fadeIn', 'fadeOut']) {
+    $(k).addEventListener('input', (e) => { E[k] = Number(e.target.value); syncEdit(); draw(); });
+    $(k).addEventListener('change', () => { remember(); if (playing) restartAt(now()); });
+  }
+  $('editReset').addEventListener('click', () => { E = defaultEdits(); scheduleEdit(); });
+  $('undoBtn').addEventListener('click', () => stepHistory(-1));
+  $('redoBtn').addEventListener('click', () => stepHistory(1));
+
   $('noiseOn').addEventListener('change', (e) => { S.noise = e.target.checked; syncUI(); changed({ clean: true }); });
   for (const k of ['deess', 'smooth']) $(k).addEventListener('input', (e) => { S[k] = Number(e.target.value); $(`${k}Out`).textContent = `${S[k]}%`; markCustom(); changed(); });
   $('strength').addEventListener('input', (e) => { $('strengthOut').textContent = `${e.target.value}%`; });
@@ -885,6 +1104,13 @@ const bind = () => {
   document.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !['checkbox', 'range'].includes(e.target.type)) return;
     if (!app.original) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.code === 'KeyZ' && !e.altKey) { e.preventDefault(); stepHistory(e.shiftKey ? 1 : -1); }
+      if (e.code === 'KeyY' && !e.altKey) { e.preventDefault(); stepHistory(1); }
+      return;
+    }
+    if (e.code === 'KeyI') setMark('A');
+    if (e.code === 'KeyO') setMark('B');
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     if (e.code === 'KeyB') setAB(ab === 'after' ? 'before' : 'after');
     if (e.code === 'KeyL') setLoop(!looping);
