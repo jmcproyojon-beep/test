@@ -13,6 +13,13 @@
         "BLENDER_PORT": "9876",
         "DISABLE_TELEMETRY": "true"
       }
+    },
+    "craft-anything": {
+      "command": "bash",
+      "args": [
+        "tools/craft-anything/run.sh",
+        "mcp"
+      ]
     }
   }
 }
