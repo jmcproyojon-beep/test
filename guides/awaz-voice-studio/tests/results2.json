@@ -1,0 +1,282 @@
+[
+ {
+  "name": "04 WAV 16-bit 44.1k stereo -16 LUFS -2 dBTP",
+  "ok": true,
+  "detail": {
+   "codec": "pcm_s16le",
+   "sr": 44100,
+   "ch": 2,
+   "bits": 16,
+   "kbps": 1411,
+   "dur": 38.5,
+   "lufs": -16,
+   "truePeak": -4,
+   "list": "NOISE | AI · 85% | CLICKS | removed | ROOM TONE | off | VOICE EQ | natural | REVERB | off | DELAY / ECHO | off | CHARACTER | off | CHOIR | off | WIDTH | off | PITCH | off | AUTO-TUNE | off | LOUDNESS | -16 LUFS | FORMAT | WAV · 16-bit · 44.1 kHz · stereo | PEAK LIMIT | -2 dB true peak"
+  }
+ },
+ {
+  "name": "05 open WAV file + baseline export",
+  "ok": true,
+  "detail": "Ready · 0:11.7 · 48 kHz · mono · 7 clicks removed · Loudness -18.5 → -14.0 LUFS"
+ },
+ {
+  "name": "09 Voice EQ: presets step with ◀ ▶ and reshape the 10-band EQ",
+  "ok": true,
+  "detail": {
+   "Warm": ",0,2,4,1,-2,0,0,-1,-2,-3",
+   "Clear": ",0,0,-1,-3,-1.5,0,2,4,3,3",
+   "Radio": ",-6,-2,3,0,-3,0,4,6,2,0",
+   "Podcast": ",0,1,3,1,-3,-1,1,3,2,1",
+   "Deep Voice": ",0,3,5,2,-2,-1,0,0,0,-1",
+   "Bright/YouTube": ",0,0,-1,-3,-1,0,2,4,6,6",
+   "Phone Call": ",-12,-12,-12,-9,2,8,10,4,-12,-12",
+   "Remove Boom": ",0,-4,-6,-4,0,0,0,0,0,0",
+   "Flat": ",0,0,0,0,0,0,0,0,0,0",
+   "Natural": ",0,0,0,-1.5,-0.5,0,0,0,0,0"
+  }
+ },
+ {
+  "name": "09b Phone Call preset removes the highs",
+  "ok": false,
+  "detail": {
+   "highsAbove5k_natural": -34.78757,
+   "highsAbove5k_phone": -34.806736
+  }
+ },
+ {
+  "name": "11 Reverb: 9 presets, Cathedral adds a long tail",
+  "ok": true,
+  "detail": {
+   "notes": {
+    "Booth": "Podcasts, voice-overs, YouTube talking and audiobooks. A tin",
+    "Room": "Vlogs, interviews and dialogue. Sounds like talking in a nor",
+    "Plate": "Singing, covers and lo-fi vocals. The classic smooth studio ",
+    "Hall": "Bhajan, kirtan and devotional singing. A brighter, ringing s",
+    "Chamber": "Naat, nasheed, ghazal and soft singing. A warm, soft space t",
+    "Dome": "Qirat and azaan. A large dome with a long, soft tail and ech",
+    "Stone Hall": "Bhajan, kirtan and devotional singing. A brighter, ringing s",
+    "Cathedral": "Choirs, hymns and gospel. Very long, rich and spacious, made",
+    "Cave": "Chants, mantras, meditation and sound design. Huge, dark and"
+   },
+   "codec": "pcm_s24le",
+   "sr": 48000,
+   "ch": 1,
+   "bits": 24,
+   "kbps": 1152,
+   "dur": 11.66,
+   "lufs": -14,
+   "truePeak": -1.2,
+   "endRMS_cathedral": -24.564454,
+   "endRMS_dry": -73.845044,
+   "list": "NOISE | AI · 85% | CLICKS | removed | ROOM TONE | off | VOICE EQ | natural | REVERB | Cathedral · 40% | DELAY / ECHO | off | CHARACTER | off | CHOIR | off | WIDTH | off | PITCH | off | AUTO-TUNE | off | LOUDNESS | -14 LUFS | FORMAT | WAV · 24-bit · 48 kHz · mono | PEAK LIMIT | -1 dB true peak"
+  }
+ },
+ {
+  "name": "12 Delay + Width + Choir (Width forces stereo)",
+  "ok": false,
+  "detail": {
+   "codec": "pcm_s24le",
+   "sr": 48000,
+   "ch": 1,
+   "bits": 24,
+   "kbps": 1152,
+   "dur": 11.66,
+   "lufs": -14,
+   "truePeak": -1.2,
+   "list": "NOISE | AI · 85% | CLICKS | removed | ROOM TONE | off | VOICE EQ | natural | REVERB | off | DELAY / ECHO | 300 ms · 25% · 3 repeats | CHARACTER | off | CHOIR | 6 voices · 50% · mod 50% | WIDTH | 60% | PITCH | off | AUTO-TUNE | off | LOUDNESS | -14 LUFS | FORMAT | WAV · 24-bit · 48 kHz · mono | PEAK LIMIT | -1 dB true peak"
+  }
+ },
+ {
+  "name": "13 Character: 9 presets with their own knobs",
+  "ok": true,
+  "detail": {
+   "notes": {
+    "Radio": {
+     "note": "Old AM radio. Signal: how badly the station damage",
+     "knob2": "Signal"
+    },
+    "Walkie": {
+     "note": "FM walkie-talkie: squeezed, loud and honky. Signal",
+     "knob2": "Signal"
+    },
+    "Megaphone": {
+     "note": "Loudspeaker horn with an echo from the buildings. ",
+     "knob2": "Distortion"
+    },
+    "Vinyl": {
+     "note": "A record. Age: new warm vinyl → thin 1930s gramoph",
+     "knob2": "Age"
+    },
+    "Lo-fi": {
+     "note": "Lo-fi beat tape: warm, squashed and dusty. Crush: ",
+     "knob2": "Crush"
+    },
+    "Robot": {
+     "note": "A machine voice: metallic and buzzing.",
+     "knob2": "Metal"
+    },
+    "Underwater": {
+     "note": "Talking with your head under water. Depth: how muf",
+     "knob2": "Depth"
+    },
+    "Next room": {
+     "note": "Someone talking behind a wall, in the next room.",
+     "knob2": "Wall"
+    },
+    "Far away": {
+     "note": "A voice far away. Distance: how far (the air takes",
+     "knob2": "Distance"
+    }
+   },
+   "robot": {
+    "codec": "pcm_s24le",
+    "sr": 48000,
+    "ch": 1,
+    "bits": 24,
+    "kbps": 1152,
+    "dur": 11.66,
+    "lufs": -14.1,
+    "truePeak": -1.2
+   }
+  }
+ },
+ {
+  "name": "14 Pitch: 5 presets, length unchanged",
+  "ok": true,
+  "detail": {
+   "presets": {
+    "Deeper": {
+     "pitch": "-3",
+     "formant": "-1"
+    },
+    "Higher": {
+     "pitch": "3",
+     "formant": "1"
+    },
+    "Giant": {
+     "pitch": "-7",
+     "formant": "-4"
+    },
+    "Tiny": {
+     "pitch": "9",
+     "formant": "6"
+    },
+    "Chipmunk": {
+     "pitch": "12",
+     "formant": "10"
+    }
+   },
+   "chipmunk": {
+    "codec": "pcm_s24le",
+    "sr": 48000,
+    "ch": 1,
+    "bits": 24,
+    "kbps": 1152,
+    "dur": 11.66,
+    "lufs": -14,
+    "truePeak": -1.2
+   }
+  }
+ },
+ {
+  "name": "15 Auto-tune Hard + key list",
+  "ok": true,
+  "detail": {
+   "keys": 13,
+   "codec": "pcm_s24le",
+   "sr": 48000,
+   "ch": 1,
+   "bits": 24,
+   "kbps": 1152,
+   "dur": 11.66,
+   "lufs": -14.1,
+   "truePeak": -1.2,
+   "note": "Snaps every note to the key: the robotic sound. Key: E minor (found by listening)."
+  }
+ },
+ {
+  "name": "19 Bypass, B key, zoom, spectrum, loop, play, undo/redo",
+  "ok": true,
+  "detail": {
+   "bypassOn": "ON",
+   "offBanner": "none",
+   "bypassAfterKeyB": "OFF",
+   "zoom": "4×",
+   "zoomFit": "1×",
+   "spectrum": "true",
+   "loop": "true",
+   "timeAfter1_5s": "0:01.5 / 0:11.7",
+   "vuLufs": "-14.0 LUFS",
+   "before": "40",
+   "afterUndo": "85",
+   "afterRedo": "40"
+  }
+ },
+ {
+  "name": "21 Dark theme + Basic / FX / Advanced modes",
+  "ok": true,
+  "detail": {
+   "darkClass": "split dark",
+   "modes": {
+    "Basic": {
+     "basic": "none",
+     "fx": "none",
+     "clean": "block"
+    },
+    "FX": {
+     "basic": "none",
+     "fx": "none",
+     "clean": "block"
+    },
+    "Advanced": {
+     "basic": "none",
+     "fx": "none",
+     "clean": "block"
+    }
+   }
+  }
+ },
+ {
+  "name": "22 FX mode: whoosh-in / echo-throw on a detected word",
+  "ok": true,
+  "detail": {
+   "revealWord": "reveal @ 0:11.6",
+   "suggested": "noisy_clean_WhooshIn_FullMix.wav",
+   "codec": "pcm_s24le",
+   "sr": 48000,
+   "ch": 1,
+   "bits": 24,
+   "kbps": 1152,
+   "dur": 12.82,
+   "lufs": -14.3,
+   "truePeak": -1
+  }
+ },
+ {
+  "name": "23 Save my settings survives reload; Default resets",
+  "ok": true,
+  "detail": {
+   "localStorageKeys": [
+    "awaz.open",
+    "awaz.ctab",
+    "harkatClean.settings.v2",
+    "harkatClean.theme",
+    "harkatClean.mode",
+    "awaz.export",
+    "awaz.spec"
+   ],
+   "afterReload": {
+    "sStr": "60",
+    "list": "NoiseAI · 60%ClicksremovedRoom toneoffVoice EQnaturalReverbDome · 40%Delay / EchooffCharacteroffChoiroffWidthoffPitchoffAuto-tuneoffLoudness-14 LUFSFormatWAV · 24-bit · 48 kHz · monoPeak limit-1 dB true peak"
+   },
+   "afterDefault": {
+    "sStr": "85"
+   }
+  }
+ },
+ {
+  "name": "99 page errors",
+  "ok": true,
+  "detail": []
+ }
+]
