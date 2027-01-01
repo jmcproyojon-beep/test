@@ -1,0 +1,51 @@
+<!doctype html><html lang="bn"><meta charset="utf-8"><title>GSAP film</title>
+<!-- GSAP film template. Contract with render.mjs: window.FILM = {w,h,fps,duration}, window.seek(t), window.__ready -->
+<style>
+@font-face{font-family:Ba;src:url(fonts/baloo-da-2-bengali-600-normal.woff2);unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D}
+@font-face{font-family:Ba;src:url(fonts/baloo-da-2-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}html,body{margin:0;background:#0b1030}
+#film{position:relative;overflow:hidden;color:#fff;font-family:Ba,sans-serif;background:radial-gradient(120% 90% at 50% 20%,#2a3cff 0,#141a5a 45%,#080b24 100%)}
+.scene{position:absolute;inset:0;visibility:hidden}.c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.25}
+.h{font-size:150px}.s{font-size:64px;color:#ffd84d}
+.card{width:250px;height:250px;border-radius:44px;display:grid;place-items:center;font-size:58px;color:#10143c}
+#deck{position:absolute;left:50%;top:46%;width:840px;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;gap:30px;justify-content:center}
+#deck.pile{display:block;width:250px}#deck.pile .card{position:absolute}
+.dot{position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:7px}
+svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+</style>
+<div id="film">
+  <section class="scene" id="a"><div class="c" style="top:42%"><div class="h" id="t1">গল্পটা এবার<br>নড়ে উঠুক</div></div><div class="c s" style="top:62%" id="t2">GSAP</div></section>
+  <section class="scene" id="b"><svg viewBox="0 0 1080 1920" id="sv"><path id="road" d="M120,1320 C300,900 420,1500 560,1100 S800,560 960,700" fill="none" stroke="#ffd84d" stroke-width="16" stroke-linecap="round"/><g id="ship"><path d="M-46,-34 L58,0 L-46,34 L-24,0Z" fill="#fff"/></g><path id="star" d="M540,300 L584,424 L716,428 L611,508 L648,635 L540,560 L432,635 L469,508 L364,428 L496,424Z" fill="#ff5a7a"/><path id="heart" d="M540,640 C380,540 350,440 400,370 C450,310 520,340 540,400 C560,340 630,310 680,370 C730,440 700,540 540,640Z" fill="none"/></svg></section>
+  <section class="scene" id="d"><div id="deck" class="pile"></div><div class="c" style="top:78%"><span class="h" id="num">০</span><span class="s"> টি প্লাগইন</span></div></section>
+  <section class="scene" id="e"><div id="burst"></div><div class="c h" id="t3">তৈরি!</div></section>
+</div>
+<script src="../lib/gsap.min.js"></script><script src="../lib/SplitText.min.js"></script><script src="../lib/DrawSVGPlugin.min.js"></script><script src="../lib/MorphSVGPlugin.min.js"></script><script src="../lib/MotionPathPlugin.min.js"></script><script src="../lib/Flip.min.js"></script><script src="../lib/Physics2DPlugin.min.js"></script><script src="../lib/ScrambleTextPlugin.min.js"></script><script src="../lib/CustomEase.min.js"></script><script src="../lib/CustomBounce.min.js"></script><script src="../lib/CustomWiggle.min.js"></script>
+<script>
+// same random numbers in every browser worker, otherwise segments would not match
+let seed = 7; Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const FILM = window.FILM = { w: 1080, h: 1920, fps: 30, duration: 10 }; Object.assign(document.getElementById('film').style, { width: FILM.w + 'px', height: FILM.h + 'px' });
+gsap.registerPlugin(SplitText, DrawSVGPlugin, MorphSVGPlugin, MotionPathPlugin, Flip, Physics2DPlugin, ScrambleTextPlugin, CustomEase, CustomBounce, CustomWiggle);
+const bn = (n) => String(Math.round(n)).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+(async () => {
+  await Promise.all(['ক', 'A'].map((c) => document.fonts.load('100px Ba', c))); // split and measure only after the font is in
+  CustomBounce.create('land', { strength: .5, squash: 2 }); CustomWiggle.create('shake', { wiggles: 8, type: 'easeOut' });
+  const tl = gsap.timeline({ paused: true, defaults: { duration: .6, ease: 'power3.out' } });
+  const scene = (id, t0, t1) => tl.set(id, { autoAlpha: 1 }, t0).set(id, { autoAlpha: 0 }, t1);
+  // A: words rise out of a mask
+  scene('#a', 0, 2.6); const s1 = SplitText.create('#t1', { type: 'words', mask: 'words' }); // #t1 needs line-height room for matras
+  tl.from(s1.words, { yPercent: 120, rotation: 8, stagger: .12, duration: .7, ease: 'back.out(1.6)' }, .05).to('#t2', { scrambleText: { text: 'GSAP 3.15', chars: 'upperCase', speed: .6 }, duration: 1 }, .7).to('#t1', { x: 26, ease: 'shake', duration: .5 }, 1.5).to('#a .c', { y: -160, autoAlpha: 0, stagger: .05, ease: 'power3.in', duration: .35 }, 2.2);
+  // B: draw a road, fly along it, morph star to heart
+  scene('#b', 2.6, 5.2); tl.from('#road', { drawSVG: 0, duration: 1.7, ease: 'power1.inOut' }, 2.65).to('#ship', { motionPath: { path: '#road', align: '#road', alignOrigin: [.5, .5], autoRotate: true }, duration: 1.7, ease: 'power1.inOut' }, 2.65).from('#star', { scale: 0, rotation: -180, svgOrigin: '540 470', ease: 'back.out(2)' }, 2.7).to('#star', { morphSVG: '#heart', fill: '#ff3b5c', duration: .8, ease: 'power2.inOut' }, 3.7).to('#star', { scale: 1.16, svgOrigin: '540 470', repeat: 3, yoyo: true, duration: .16, ease: 'sine.inOut' }, 4.5);
+  // D: a pile of cards deals itself into a grid (Flip), a Bangla counter runs
+  const deck = document.getElementById('deck'), cols = ['#ffd84d', '#5ef2c2', '#ff8fa8', '#8fc7ff', '#ffb36b', '#c9a6ff']; ['লেখা', 'পথ', 'রূপ', 'গতি', 'তাল', 'রং'].forEach((w, i) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = w; d.style.background = cols[i]; deck.append(d); });
+  scene('#d', 5.2, 7.9); const st = Flip.getState('.card'); deck.classList.remove('pile'); tl.add(Flip.from(st, { duration: .9, ease: 'power3.inOut', stagger: .06, absolute: false, rotation: 0 }), 5.5);
+  const n = { v: 0 }; tl.to(n, { v: 24, duration: 1.3, ease: 'power2.out', onUpdate: () => { document.getElementById('num').textContent = bn(n.v); } }, 5.5);
+  // E: physics burst
+  scene('#e', 7.9, 99); const burst = document.getElementById('burst'); for (let i = 0; i < 70; i++) { const q = document.createElement('div'); q.className = 'dot'; q.style.background = cols[i % 6]; burst.append(q); }
+  tl.from('#t3', { scale: .2, duration: .9, ease: 'elastic.out(1,.45)' }, 7.95).to('.dot', { duration: 2, rotation: 'random(-720,720)', physics2D: { velocity: 'random(500,1500)', angle: 'random(200,340)', gravity: 1500 }, ease: 'none' }, 7.95);
+  tl.to({}, { duration: .001 }, FILM.duration);
+  window.tl = tl; tl.time(FILM.duration).time(0); // one full pass so that every start value is recorded in order
+  window.seek = (t) => { tl.time(Math.min(t, FILM.duration)); }; window.__ready = true;
+  if (!navigator.webdriver) tl.play(0).repeat(-1); // open in a normal browser: plays by itself
+})();
+</script></html>
