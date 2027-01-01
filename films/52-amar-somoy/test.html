@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><canvas id=c width=1920 height=1500></canvas><script type=module>
+import * as A from './anime.js';const c=document.getElementById('c').getContext('2d');c.fillStyle='#cfd8dc';c.fillRect(0,0,1920,1500);
+const H=(x,y,k,o)=>{c.save();c.translate(x,y);c.scale(k,k);A.head(c,o);c.restore()};
+H(200,250,1.5,{hat:true});H(560,250,1.5,{hat:false,yaw:.5,smile:.6});H(900,250,1.5,{who:'suit',yaw:-.5,smile:.8});H(1240,250,1.5,{who:'teen',brow:.6});H(1560,250,1.2,{view:'p',hat:true,mouth:.6});H(1800,250,.9,{view:'b',hat:true});
+H(1560,540,.8,{hat:true,mouth:.9,shut:1,brow:.5});H(1780,540,.8,{who:'teen',view:'p'});
+const w=A.walk(.1);A.person(c,160,1460,1.1,{hat:true});A.person(c,430,1460,1.1,{hat:true,view:'p',feet:A.walk(.05),hands:[[60,165],[-60,160]],lean:.06});A.person(c,720,1460,1.1,{who:'suit'});A.person(c,960,1460,1.1,{who:'suit',view:'p',feet:A.walk(.3)});A.person(c,1200,1460,1.1,{who:'teen'});A.person(c,1420,1460,1.1,{who:'teen',view:'p',feet:A.walk(.8)});A.person(c,1640,1460,1,{view:'b',hat:true});A.person(c,1830,1460,1,{who:'teen',view:'b'});window.ok=1</script>

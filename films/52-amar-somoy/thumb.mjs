@@ -1,0 +1,4 @@
+import {createRequire} from 'module'; import http from 'http'; import fs from 'fs'; const {chromium}=createRequire('/')('playwright'); const ty={js:'text/javascript',html:'text/html',woff2:'font/woff2'};
+const s=http.createServer((q,r)=>{const f='.'+q.url.split('?')[0]; if(!fs.existsSync(f)){r.writeHead(404);return r.end()} r.writeHead(200,{'content-type':ty[f.split('.').pop()]||'application/octet-stream'}); r.end(fs.readFileSync(f))}).listen(8133);
+const b=await chromium.launch(); const p=await b.newPage(); p.on('pageerror',e=>console.log(e.message)); await p.goto('http://localhost:8133/thumb.html'); await p.waitForFunction('window.ok');
+for(const [v,n] of [[false,'Amar_Somoy_Aseni_Thumbnail_16x9'],[true,'Amar_Somoy_Aseni_Cover_9x16']]){const d=await p.evaluate(v=>{window.go(v);return document.getElementById('c').toDataURL('image/jpeg',.92)},v); fs.writeFileSync(`../../output/${n}.jpg`,Buffer.from(d.split(',')[1],'base64'))} await b.close(); s.close();
