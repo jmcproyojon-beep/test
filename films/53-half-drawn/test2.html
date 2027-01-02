@@ -1,0 +1,3 @@
+<!doctype html><meta charset=utf-8><canvas id=c width=2000 height=1130></canvas><script type=module>
+import * as B from './sets.js';import * as S from './sets2.js';const c=document.getElementById('c').getContext('2d');
+[['gold','roof'],['blue','square'],['blue','wedding'],['gold','kitchen'],['blue','greyWall','road'],['rain','field','soil'],['night','nightSt']].forEach((l,i)=>{const x=(i%3)*666,y=Math.floor(i/3)*375;c.save();c.beginPath();c.rect(x,y,660,371);c.clip();c.drawImage(B.sky(l[0]),x,y,530*1.25,375*1.25);for(const k of l.slice(1))c.drawImage((S[k]||B[k])(),x,y,662,467);c.restore()});window.ok=1</script>

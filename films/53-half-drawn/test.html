@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><body><canvas id=c width=1920 height=1080></canvas><script type=module>
+import * as A from './anime.js';import * as B from './sets.js';import {sk,setup} from './pencil.js';setup(1920,1080);const c=document.getElementById('c').getContext('2d');c.drawImage(B.sky('blue'),B.X0,B.Y0,B.BW,B.BH);c.drawImage(B.street(),B.X0,B.Y0,B.BW,B.BH);c.drawImage(B.road(),B.X0,B.Y0,B.BW,B.BH);const t0=performance.now();
+const P2=['shirt','slR','slL','armR'],P4=['face','hair','cap','shirt','slR','armR','armL','jeans','shoe'];
+const hero=(x,o,pr)=>sk(c,g=>A.person(g,x,1040,1,{hat:true,...o}),{box:[x-260,300,520,780],...pr});
+hero(200,{},{});hero(480,{view:'p',feet:A.walk(.1)},{on:P2});hero(800,{},{on:P2,grow:{parts:P4,at:[[800,520,170]]}});hero(1080,{},{on:P4,q:1});
+sk(c,g=>{g.save();g.translate(1400,330);g.scale(2,2);A.head(g,{hat:true,mouth:.5});g.restore()},{box:[1130,0,540,620]});
+A.lady(c,1330,1050,.7,{});A.lady(c,1480,1050,.7,{who:'ma',col:['#3f8a5c','#2a6040'],bl:'#d8c49a',trim:'#e9dcb0'});A.girl(c,1620,1050,.9);A.lady(c,1790,1050,.8,{veil:1});console.log(performance.now()-t0);window.ok=1</script>

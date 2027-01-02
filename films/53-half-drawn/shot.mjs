@@ -1,0 +1,4 @@
+import {createRequire} from 'module'; import http from 'http'; import fs from 'fs'; const {chromium}=createRequire('/')('playwright'); const ty={js:'text/javascript',html:'text/html',woff2:'font/woff2'};
+const s=http.createServer((q,r)=>{const f='.'+q.url.split('?')[0]; if(!fs.existsSync(f)){r.writeHead(404);return r.end()} r.writeHead(200,{'content-type':ty[f.split('.').pop()]||'application/octet-stream'}); r.end(fs.readFileSync(f))}).listen(8131);
+const b=await chromium.launch(); const p=await b.newPage(); p.on('pageerror',e=>console.log(e.message)); p.on('console',e=>console.log(e.text())); await p.goto('http://localhost:8131/'+process.argv[2]); await p.waitForFunction('window.ok',null,{timeout:20000});
+const d=await p.evaluate(()=>document.getElementById('c').toDataURL('image/jpeg',.9)); fs.writeFileSync(process.argv[3],Buffer.from(d.split(',')[1],'base64')); await b.close(); s.close();
